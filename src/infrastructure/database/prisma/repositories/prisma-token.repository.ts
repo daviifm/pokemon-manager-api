@@ -1,19 +1,12 @@
 // src/infrastructure/database/prisma/repositories/prisma-token.repository.ts
-import {
-  RefreshTokenRecord,
-  TokenRepository,
-} from '@domain/repositories/token-repository';
+import { RefreshTokenRecord, TokenRepository } from '@domain/repositories/token-repository';
 import { prisma } from '../client';
 import { hashToken } from '../../token-hash';
 
 export class PrismaTokenRepository implements TokenRepository {
   // ---------------------------------------------------------------- Refresh tokens
 
-  async createRefreshToken(
-    userId: string,
-    token: string,
-    expiresIn: Date,
-  ): Promise<void> {
+  async createRefreshToken(userId: string, token: string, expiresIn: Date): Promise<void> {
     await prisma.refreshToken.create({
       data: { userId, token: hashToken(token), expiresIn },
     });
@@ -48,9 +41,7 @@ export class PrismaTokenRepository implements TokenRepository {
       where: { expiresAt: { lt: now } },
     });
 
-    const expiresAt = new Date(
-      now.getTime() + Math.max(ttlInSeconds, 0) * 1000,
-    );
+    const expiresAt = new Date(now.getTime() + Math.max(ttlInSeconds, 0) * 1000);
     await prisma.invalidatedToken.upsert({
       where: { token: hashToken(token) },
       create: { token: hashToken(token), expiresAt },

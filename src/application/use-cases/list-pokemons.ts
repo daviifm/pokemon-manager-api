@@ -1,9 +1,6 @@
 // src/application/use-cases/list-pokemons.ts
 import { Pokemon } from '@domain/entities/pokemon';
-import {
-  PokemonListFilters,
-  PokemonRepository,
-} from '@domain/repositories/pokemon-repository';
+import { PokemonListFilters, PokemonRepository } from '@domain/repositories/pokemon-repository';
 
 export interface PaginatedPokemons {
   data: Pokemon[];

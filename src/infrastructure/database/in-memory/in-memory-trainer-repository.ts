@@ -44,14 +44,8 @@ export class InMemoryTrainerRepository implements TrainerRepository {
   }
 
   private assertEmailIsFree(trainer: Trainer): void {
-    if (
-      this.trainers.some(
-        (t) => t.email === trainer.email && t.id !== trainer.id,
-      )
-    ) {
-      throw new ConflictError(
-        'Já existe um Treinador cadastrado com este e-mail.',
-      );
+    if (this.trainers.some((t) => t.email === trainer.email && t.id !== trainer.id)) {
+      throw new ConflictError('Já existe um Treinador cadastrado com este e-mail.');
     }
   }
 }

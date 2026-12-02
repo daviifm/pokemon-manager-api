@@ -5,7 +5,5 @@ exports.prisma = void 0;
 const client_1 = require("@prisma/client");
 // Singleton: uma única instância (e um único pool de conexões) para toda a API.
 exports.prisma = new client_1.PrismaClient({
-    log: process.env.NODE_ENV === 'development'
-        ? ['query', 'error', 'warn']
-        : ['error'],
+    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
 });

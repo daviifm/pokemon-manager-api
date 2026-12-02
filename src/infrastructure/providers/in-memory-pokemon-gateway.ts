@@ -1,9 +1,6 @@
 // src/infrastructure/providers/in-memory-pokemon-gateway.ts
 import { AppError } from '@domain/errors/app-error';
-import {
-  ExternalPokemonDetails,
-  IPokeApiGateway,
-} from '@domain/providers/poke-api-gateway';
+import { ExternalPokemonDetails, IPokeApiGateway } from '@domain/providers/poke-api-gateway';
 
 const SPRITE = (n: number): string =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
@@ -110,8 +107,6 @@ export class InMemoryPokemonGateway implements IPokeApiGateway {
       );
     }
     const found = FAKE_DB[name.trim().toLowerCase()];
-    return found
-      ? { ...found, types: [...found.types], baseStats: { ...found.baseStats } }
-      : null;
+    return found ? { ...found, types: [...found.types], baseStats: { ...found.baseStats } } : null;
   }
 }

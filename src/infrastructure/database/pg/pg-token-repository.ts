@@ -1,8 +1,5 @@
 // src/infrastructure/database/pg/pg-token-repository.ts
-import {
-  RefreshTokenRecord,
-  TokenRepository,
-} from '@domain/repositories/token-repository';
+import { RefreshTokenRecord, TokenRepository } from '@domain/repositories/token-repository';
 import { postgresPool } from './postgres-pool';
 import { hashToken } from '../token-hash';
 
@@ -14,11 +11,7 @@ interface RefreshTokenRow {
 }
 
 export class PgTokenRepository implements TokenRepository {
-  async createRefreshToken(
-    userId: string,
-    token: string,
-    expiresIn: Date,
-  ): Promise<void> {
+  async createRefreshToken(userId: string, token: string, expiresIn: Date): Promise<void> {
     await postgresPool.query(
       'INSERT INTO refresh_tokens (user_id, token, expires_in) VALUES ($1, $2, $3)',
       [userId, hashToken(token), expiresIn],
@@ -42,16 +35,12 @@ export class PgTokenRepository implements TokenRepository {
   }
 
   async deleteRefreshTokenByUserId(userId: string): Promise<void> {
-    await postgresPool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [
-      userId,
-    ]);
+    await postgresPool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
   }
 
   async invalidateToken(token: string, ttlInSeconds: number): Promise<void> {
     // Expurgo automático das entradas vencidas
-    await postgresPool.query(
-      'DELETE FROM invalidated_tokens WHERE expires_at < NOW()',
-    );
+    await postgresPool.query('DELETE FROM invalidated_tokens WHERE expires_at < NOW()');
     await postgresPool.query(
       `INSERT INTO invalidated_tokens (token, expires_at)
        VALUES ($1, NOW() + make_interval(secs => $2))

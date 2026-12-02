@@ -20,8 +20,9 @@ import { env } from '@infrastructure/config/env';
 export type DbDriver = 'prisma' | 'pg' | 'memory';
 
 // O valor já chega validado pelo Zod (src/infrastructure/config/env.ts).
+// Nos testes, o .env.test define DB_DRIVER=memory; no CI, o workflow usa prisma.
 export function resolveDbDriver(): DbDriver {
-  return env.NODE_ENV === 'test' ? 'memory' : env.DB_DRIVER;
+  return env.DB_DRIVER;
 }
 
 interface Repositories {

@@ -28,13 +28,8 @@ export class ReleasePokemonUseCase {
     }
 
     // Treinador comum só solta o que é DELE. O líder de ginásio solta qualquer um.
-    if (
-      currentUserRole !== 'GYM_LEADER' &&
-      pokemon.trainerId !== currentUserId
-    ) {
-      throw new ForbiddenError(
-        'Você não tem permissão para alterar Pokémons de outro treinador',
-      );
+    if (currentUserRole !== 'GYM_LEADER' && pokemon.trainerId !== currentUserId) {
+      throw new ForbiddenError('Você não tem permissão para alterar Pokémons de outro treinador');
     }
 
     if (pokemon.trainerId === null) {

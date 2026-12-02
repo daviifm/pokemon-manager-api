@@ -117,7 +117,10 @@ class PgPokemonRepository {
         }
     }
     async updateLevel(id, newLevel) {
-        await postgres_pool_1.postgresPool.query('UPDATE pokemons SET level = $1, updated_at = NOW() WHERE id = $2', [newLevel, id]);
+        await postgres_pool_1.postgresPool.query('UPDATE pokemons SET level = $1, updated_at = NOW() WHERE id = $2', [
+            newLevel,
+            id,
+        ]);
     }
     async delete(id) {
         await postgres_pool_1.postgresPool.query('DELETE FROM pokemons WHERE id = $1', [id]);

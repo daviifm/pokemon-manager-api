@@ -37,12 +37,7 @@ class BaseStats {
     }
     // BST (Base Stat Total): a soma clássica usada no competitivo.
     get total() {
-        return (this.hp +
-            this.attack +
-            this.defense +
-            this.specialAttack +
-            this.specialDefense +
-            this.speed);
+        return (this.hp + this.attack + this.defense + this.specialAttack + this.specialDefense + this.speed);
     }
     // Controla como o objeto vira JSON na resposta HTTP (getters não são
     // serializados sozinhos, então incluímos o `total` explicitamente).

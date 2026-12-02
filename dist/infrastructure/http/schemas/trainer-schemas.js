@@ -45,9 +45,7 @@ exports.registerTrainerSchema = zod_1.z.object({
 });
 exports.loginSchema = zod_1.z.object({
     email: emailSchema,
-    password: zod_1.z
-        .string({ required_error: 'A senha é obrigatória' })
-        .min(1, 'A senha é obrigatória'),
+    password: zod_1.z.string({ required_error: 'A senha é obrigatória' }).min(1, 'A senha é obrigatória'),
 });
 exports.refreshTokenSchema = zod_1.z.object({
     refreshToken: zod_1.z

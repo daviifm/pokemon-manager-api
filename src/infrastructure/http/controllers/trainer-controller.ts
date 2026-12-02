@@ -34,9 +34,7 @@ export class TrainerController {
 
   list = async (req: Request, res: Response): Promise<void> => {
     const trainers = await this.listTrainers.execute();
-    res
-      .status(200)
-      .json({ data: trainers.map((t) => presentTrainer(t, req.user)) });
+    res.status(200).json({ data: trainers.map((t) => presentTrainer(t, req.user)) });
   };
 
   show = async (req: Request, res: Response): Promise<void> => {
@@ -45,10 +43,7 @@ export class TrainerController {
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
-    const trainer = await this.updateTrainer.execute(
-      String(req.params.id),
-      req.body,
-    );
+    const trainer = await this.updateTrainer.execute(String(req.params.id), req.body);
     res.status(200).json({
       message: 'Treinador atualizado com sucesso!',
       data: presentTrainer(trainer, req.user),
@@ -75,10 +70,7 @@ export class TrainerController {
 
   // POST /trainers/:trainerId/captures
   capture = async (req: Request, res: Response): Promise<void> => {
-    const pokemon = await this.capturePokemon.execute(
-      String(req.params.trainerId),
-      req.body,
-    );
+    const pokemon = await this.capturePokemon.execute(String(req.params.trainerId), req.body);
     res.status(201).json({
       message: 'Pokémon capturado com sucesso!',
       data: presentPokemon(pokemon),
@@ -87,9 +79,7 @@ export class TrainerController {
 
   // GET /trainers/:trainerId/team
   team = async (req: Request, res: Response): Promise<void> => {
-    const { trainer, pokemons } = await this.getTeam.execute(
-      String(req.params.trainerId),
-    );
+    const { trainer, pokemons } = await this.getTeam.execute(String(req.params.trainerId));
     res.status(200).json({
       data: {
         trainer: presentTrainer(trainer, req.user),

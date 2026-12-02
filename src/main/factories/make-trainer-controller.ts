@@ -15,10 +15,7 @@ import { makeRepositories } from './repositories';
 
 export function makeTrainerController(): TrainerController {
   const { trainerRepository, pokemonRepository } = makeRepositories();
-  const createPokemon = new CreatePokemonUseCase(
-    pokemonRepository,
-    makePokemonGateway(),
-  );
+  const createPokemon = new CreatePokemonUseCase(pokemonRepository, makePokemonGateway());
 
   return new TrainerController(
     new RegisterTrainerUseCase(trainerRepository, makeHashProvider()),

@@ -17,9 +17,7 @@ export class RegisterTrainerUseCase {
     // (corrida entre dois cadastros simultâneos => P2002/23505 => 409).
     const existing = await this.trainerRepository.findByEmail(data.email);
     if (existing) {
-      throw new ConflictError(
-        'Já existe um Treinador cadastrado com este e-mail.',
-      );
+      throw new ConflictError('Já existe um Treinador cadastrado com este e-mail.');
     }
 
     // A senha em texto puro morre aqui: só o hash segue para o banco.

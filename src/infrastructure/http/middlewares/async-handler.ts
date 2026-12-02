@@ -5,9 +5,7 @@ import { NextFunction, Request, RequestHandler, Response } from 'express';
 // global. Assim os controllers ficam SEM try/catch. (O Express 5 já faz isso
 // sozinho, mas mantemos o wrapper para funcionar igual no Express 4.)
 export const asyncHandler =
-  (
-    fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
-  ): RequestHandler =>
+  (fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler =>
   (req, res, next) => {
     fn(req, res, next).catch(next);
   };

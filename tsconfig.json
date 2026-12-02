@@ -1,22 +1,26 @@
 {
+  // tsconfig "de desenvolvimento": o editor, o typecheck (tsc --noEmit), o ESLint e
+  // o Jest enxergam src/ E tests/. O build de produção usa o tsconfig.build.json,
+  // que compila só src/ (os testes nunca vão para o dist/).
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "rootDir": "./src",
+    "rootDir": "./",
     "outDir": "./dist",
     "paths": {
       "@domain/*": ["./src/domain/*"],
       "@application/*": ["./src/application/*"],
       "@infrastructure/*": ["./src/infrastructure/*"],
-      "@main/*": ["./src/main/*"]
+      "@main/*": ["./src/main/*"],
+      "@tests/*": ["./tests/*"]
     },
-    "types": ["node"],
+    "types": ["node", "jest"],
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "tests/**/*"]
 }

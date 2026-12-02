@@ -48,9 +48,7 @@ export const registerTrainerSchema = z.object({
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z
-    .string({ required_error: 'A senha é obrigatória' })
-    .min(1, 'A senha é obrigatória'),
+  password: z.string({ required_error: 'A senha é obrigatória' }).min(1, 'A senha é obrigatória'),
 });
 
 export const refreshTokenSchema = z.object({

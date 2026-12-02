@@ -5,8 +5,7 @@ import { TokenRepository } from '@domain/repositories/token-repository';
 import { TrainerRepository } from '@domain/repositories/trainer-repository';
 import { issueTokenPair } from './issue-token-pair';
 
-const INVALID_REFRESH =
-  'Refresh token inválido ou expirado. Faça login novamente.';
+const INVALID_REFRESH = 'Refresh token inválido ou expirado. Faça login novamente.';
 
 // Rotação de tokens: o refresh token consumido é QUEIMADO (apagado do banco) e um
 // par novo é emitido. Assim, cada refresh token só serve uma vez: se alguém roubar

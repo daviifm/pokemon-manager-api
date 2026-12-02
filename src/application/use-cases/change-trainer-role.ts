@@ -15,16 +15,10 @@ export interface ChangeTrainerRoleInput {
 export class ChangeTrainerRoleUseCase {
   constructor(private readonly trainerRepository: TrainerRepository) {}
 
-  async execute({
-    targetId,
-    newRole,
-    currentUserId,
-  }: ChangeTrainerRoleInput): Promise<Trainer> {
+  async execute({ targetId, newRole, currentUserId }: ChangeTrainerRoleInput): Promise<Trainer> {
     // Evita que o único líder se rebaixe sem querer e o sistema fique sem admin.
     if (targetId === currentUserId) {
-      throw new ForbiddenError(
-        'Você não pode alterar o seu próprio perfil de acesso',
-      );
+      throw new ForbiddenError('Você não pode alterar o seu próprio perfil de acesso');
     }
 
     const trainer = await this.trainerRepository.findById(targetId);

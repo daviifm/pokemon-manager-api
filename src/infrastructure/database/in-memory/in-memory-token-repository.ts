@@ -1,9 +1,6 @@
 // src/infrastructure/database/in-memory/in-memory-token-repository.ts
 import { randomUUID } from 'node:crypto';
-import {
-  RefreshTokenRecord,
-  TokenRepository,
-} from '@domain/repositories/token-repository';
+import { RefreshTokenRecord, TokenRepository } from '@domain/repositories/token-repository';
 import { hashToken } from '../token-hash';
 
 export class InMemoryTokenRepository implements TokenRepository {
@@ -11,11 +8,7 @@ export class InMemoryTokenRepository implements TokenRepository {
   private refreshTokens = new Map<string, RefreshTokenRecord>();
   private blacklist = new Map<string, number>(); // hash -> expira em (ms)
 
-  async createRefreshToken(
-    userId: string,
-    token: string,
-    expiresIn: Date,
-  ): Promise<void> {
+  async createRefreshToken(userId: string, token: string, expiresIn: Date): Promise<void> {
     this.refreshTokens.set(hashToken(token), {
       id: randomUUID(),
       userId,
@@ -39,10 +32,7 @@ export class InMemoryTokenRepository implements TokenRepository {
     for (const [key, expiresAt] of this.blacklist) {
       if (expiresAt < now) this.blacklist.delete(key); // expurgo automático
     }
-    this.blacklist.set(
-      hashToken(token),
-      now + Math.max(ttlInSeconds, 0) * 1000,
-    );
+    this.blacklist.set(hashToken(token), now + Math.max(ttlInSeconds, 0) * 1000);
   }
 
   async isTokenInvalidated(token: string): Promise<boolean> {

@@ -11,7 +11,7 @@ class InMemoryPokemonRepository {
         const filtered = this.pokemons
             .filter((p) => p.level >= filters.minLevel && p.level <= filters.maxLevel)
             .filter((p) => (filters.type ? p.types.includes(filters.type) : true))
-            .filter((p) => filters.trainerId ? p.trainerId === filters.trainerId : true)
+            .filter((p) => (filters.trainerId ? p.trainerId === filters.trainerId : true))
             .sort((a, b) => a.pokedexNumber - b.pokedexNumber); // sort é estável: mantém a ordem de cadastro
         const start = (filters.page - 1) * filters.limit;
         return {

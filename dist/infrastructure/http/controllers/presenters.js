@@ -48,12 +48,7 @@ const presentPokedexEntry = (d) => {
         types: [...d.types],
         baseStats: {
             ...s,
-            total: s.hp +
-                s.attack +
-                s.defense +
-                s.specialAttack +
-                s.specialDefense +
-                s.speed,
+            total: s.hp + s.attack + s.defense + s.specialAttack + s.specialDefense + s.speed,
         },
         spriteUrl: d.spriteUrl,
         baseExperience: d.baseExperience,

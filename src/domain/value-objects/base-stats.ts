@@ -34,9 +34,7 @@ export class BaseStats {
     for (const key of Object.keys(STAT_LABELS) as (keyof BaseStatsProps)[]) {
       const value = props[key];
       if (!Number.isInteger(value) || value < 1 || value > 255) {
-        throw new ValidationError(
-          `${STAT_LABELS[key]} deve ser um inteiro entre 1 e 255`,
-        );
+        throw new ValidationError(`${STAT_LABELS[key]} deve ser um inteiro entre 1 e 255`);
       }
     }
 
@@ -51,12 +49,7 @@ export class BaseStats {
   // BST (Base Stat Total): a soma clássica usada no competitivo.
   get total(): number {
     return (
-      this.hp +
-      this.attack +
-      this.defense +
-      this.specialAttack +
-      this.specialDefense +
-      this.speed
+      this.hp + this.attack + this.defense + this.specialAttack + this.specialDefense + this.speed
     );
   }
 

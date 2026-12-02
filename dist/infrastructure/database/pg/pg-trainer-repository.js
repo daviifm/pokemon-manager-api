@@ -55,14 +55,7 @@ class PgTrainerRepository {
     }
     async update(trainer) {
         try {
-            await postgres_pool_1.postgresPool.query('UPDATE trainers SET name = $2, email = $3, city = $4, role = $5, password_hash = $6 WHERE id = $1', [
-                trainer.id,
-                trainer.name,
-                trainer.email,
-                trainer.city,
-                trainer.role,
-                trainer.passwordHash,
-            ]);
+            await postgres_pool_1.postgresPool.query('UPDATE trainers SET name = $2, email = $3, city = $4, role = $5, password_hash = $6 WHERE id = $1', [trainer.id, trainer.name, trainer.email, trainer.city, trainer.role, trainer.passwordHash]);
         }
         catch (error) {
             rethrowKnownPgErrors(error);
@@ -74,9 +67,7 @@ class PgTrainerRepository {
         try {
             await client.query('BEGIN');
             await client.query('UPDATE pokemons SET trainer_id = NULL WHERE trainer_id = $1', [id]);
-            const result = await client.query('DELETE FROM trainers WHERE id = $1', [
-                id,
-            ]);
+            const result = await client.query('DELETE FROM trainers WHERE id = $1', [id]);
             if (result.rowCount === 0) {
                 throw new not_found_error_1.NotFoundError('Treinador não encontrado no banco de dados');
             }

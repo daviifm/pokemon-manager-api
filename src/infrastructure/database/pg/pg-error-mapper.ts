@@ -12,10 +12,7 @@ export function translatePgError(error: unknown): never {
     throw new ConflictError('Já existe um registro cadastrado com estes dados');
   }
   if (code === '23503') {
-    throw new AppError(
-      'Relacionamento inválido. O recurso associado não existe',
-      400,
-    );
+    throw new AppError('Relacionamento inválido. O recurso associado não existe', 400);
   }
 
   throw error;

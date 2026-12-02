@@ -16,8 +16,7 @@ class ReleasePokemonUseCase {
             throw new not_found_error_1.NotFoundError('Pokémon não encontrado');
         }
         // Treinador comum só solta o que é DELE. O líder de ginásio solta qualquer um.
-        if (currentUserRole !== 'GYM_LEADER' &&
-            pokemon.trainerId !== currentUserId) {
+        if (currentUserRole !== 'GYM_LEADER' && pokemon.trainerId !== currentUserId) {
             throw new forbidden_error_1.ForbiddenError('Você não tem permissão para alterar Pokémons de outro treinador');
         }
         if (pokemon.trainerId === null) {

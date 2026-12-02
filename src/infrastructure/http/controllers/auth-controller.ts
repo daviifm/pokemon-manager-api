@@ -14,17 +14,14 @@ export class AuthController {
   register = async (req: Request, res: Response): Promise<void> => {
     const trainer = await this.registerTrainer.execute(req.body);
     res.status(201).json({
-      message:
-        'Treinador cadastrado com sucesso! Faça login para obter seu token.',
+      message: 'Treinador cadastrado com sucesso! Faça login para obter seu token.',
       data: presentTrainer(trainer, { id: trainer.id, role: trainer.role }),
     });
   };
 
   // POST /auth/login
   login = async (req: Request, res: Response): Promise<void> => {
-    const { trainer, tokens } = await this.authenticateTrainer.execute(
-      req.body,
-    );
+    const { trainer, tokens } = await this.authenticateTrainer.execute(req.body);
     res.status(200).json({
       message: 'Login realizado com sucesso!',
       data: {

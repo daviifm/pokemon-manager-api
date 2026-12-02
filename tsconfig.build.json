@@ -1,0 +1,11 @@
+{
+  // Build de produção: só o código da aplicação (src/), sem os testes.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "types": ["node"]
+  },
+  "include": ["src/**/*"],
+  "exclude": ["tests/**/*", "**/*.spec.ts", "**/*.test.ts"]
+}

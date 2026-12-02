@@ -8,12 +8,7 @@ import { PrismaErrorMapper } from '@infrastructure/database/prisma/prisma-error-
 // O "funil": todo erro da aplicação converge para cá e sai SEMPRE no mesmo
 // formato { status, statusCode, message, details? }. O Express reconhece um
 // middleware de erro pelos 4 parâmetros (error, req, res, next).
-const send = (
-  res: Response,
-  statusCode: number,
-  message: string,
-  details?: unknown,
-): Response => {
+const send = (res: Response, statusCode: number, message: string, details?: unknown): Response => {
   const payload: Record<string, unknown> = {
     status: 'error',
     statusCode,

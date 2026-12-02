@@ -39,8 +39,7 @@ const trainer = {
 
 const tokens = {
   accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-  refreshToken:
-    '9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4',
+  refreshToken: '9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4',
   tokenType: 'Bearer',
   expiresIn: '15m',
 };
@@ -60,8 +59,7 @@ const doc = {
   tags: [
     {
       name: 'Auth',
-      description:
-        'Cadastro, login (JWT), perfil, renovação de sessão e logout',
+      description: 'Cadastro, login (JWT), perfil, renovação de sessão e logout',
     },
     {
       name: 'Me',
@@ -86,8 +84,7 @@ const doc = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description:
-          'Cole apenas o accessToken recebido no login (sem a palavra Bearer).',
+        description: 'Cole apenas o accessToken recebido no login (sem a palavra Bearer).',
       },
     },
   },
@@ -149,8 +146,7 @@ const doc = {
       data: { trainer, ...tokens },
     },
     RefreshToken: {
-      $refreshToken:
-        '9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4',
+      $refreshToken: '9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4',
     },
     MeResponse: { data: trainer },
     LogoutResponse: { message: 'Sessão encerrada com sucesso.' },
@@ -181,8 +177,7 @@ const doc = {
     TooManyRequestsResponse: {
       status: 'error',
       statusCode: 429,
-      message:
-        'Muitas tentativas de autenticação. Tente novamente em 5 minutos.',
+      message: 'Muitas tentativas de autenticação. Tente novamente em 5 minutos.',
     },
     ValidationErrorResponse: {
       status: 'error',

@@ -1,0 +1,92 @@
+# .github/workflows/ci.yml
+name: CI - Quality, Build & Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ci-pipeline:
+    name: Lint, Build & Automated Tests
+    runs-on: ubuntu-latest
+
+    # Sobe um banco PostgreSQL efêmero exclusivo para a execução desta pipeline
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: poke_user
+          POSTGRES_PASSWORD: poke_password
+          POSTGRES_DB: pokemanager_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Variáveis de ambiente injetadas em todos os steps (validadas pelo env.ts com Zod).
+    # As que faltarem vêm do .env.test (carregado pelo tests/setup-env.ts).
+    env:
+      NODE_ENV: test
+      PORT: 3333
+      # Os testes E2E (Supertest) rodam contra o PostgreSQL do pipeline, via Prisma
+      DB_DRIVER: prisma
+      DATABASE_URL: postgresql://poke_user:poke_password@localhost:5432/pokemanager_test?schema=public
+      JWT_SECRET: ci_pipeline_super_secret_jwt_key_minimum_32_characters
+      JWT_EXPIRES_IN: 15m
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      USE_EXTERNAL_API: 'false'
+      FRONTEND_URL: http://localhost:3000
+
+    steps:
+      # 1. Faz o clone do código do commit/PR atual
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Configura o Node.js com cache nativo do npm para acelerar builds futuros
+      #    (Node 22: o cockatiel é um pacote só-ESM, e o CommonJS compilado só o
+      #    carrega a partir do Node 22.12 — a mesma versão do Dockerfile)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # 3. Instalação determinística das dependências
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Gera o Prisma Client ANTES do typecheck (os tipos do Prisma vêm dele)
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      # 5. Análise estática (ESLint + Verificação de Tipos TypeScript)
+      - name: Run Linter & Typecheck
+        run: |
+          npm run lint
+          npm run typecheck
+
+      # 6. Aplicação das migrations no banco do service (valida as migrations também)
+      - name: Database Migrations
+        run: npx prisma migrate deploy
+
+      # 7. Execução completa da suíte de testes (Unitários + Integração + Coverage)
+      - name: Run Automated Tests with Coverage
+        run: npm run test:ci
+
+      # 8. Compilação final da aplicação para JavaScript (dist/)
+      - name: Build Application
+        run: npm run build
+
+      # 9. Publica o relatório de cobertura como artefato para download no PR
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7

@@ -67,9 +67,7 @@ export class PrismaPokemonRepository implements PokemonRepository {
     await prisma.pokemon.create({ data: toPersistence(pokemon) });
   }
 
-  async findAll(
-    filters: PokemonListFilters,
-  ): Promise<PaginatedResult<Pokemon>> {
+  async findAll(filters: PokemonListFilters): Promise<PaginatedResult<Pokemon>> {
     const where = {
       level: { gte: filters.minLevel, lte: filters.maxLevel },
       // `has` é o operador do Prisma para "a lista contém este valor"

@@ -30,10 +30,7 @@ function toDomain(row: TrainerRow): Trainer {
 // Captura o erro nativo 23505 (unique_violation) e converte para o nosso AppError.
 function rethrowKnownPgErrors(error: unknown): never {
   if ((error as { code?: string }).code === '23505') {
-    throw new AppError(
-      'Já existe um Treinador cadastrado com este e-mail.',
-      409,
-    );
+    throw new AppError('Já existe um Treinador cadastrado com este e-mail.', 409);
   }
   throw error;
 }
@@ -84,14 +81,7 @@ export class PgTrainerRepository implements TrainerRepository {
     try {
       await postgresPool.query(
         'UPDATE trainers SET name = $2, email = $3, city = $4, role = $5, password_hash = $6 WHERE id = $1',
-        [
-          trainer.id,
-          trainer.name,
-          trainer.email,
-          trainer.city,
-          trainer.role,
-          trainer.passwordHash,
-        ],
+        [trainer.id, trainer.name, trainer.email, trainer.city, trainer.role, trainer.passwordHash],
       );
     } catch (error) {
       rethrowKnownPgErrors(error);
@@ -104,13 +94,8 @@ export class PgTrainerRepository implements TrainerRepository {
 
     try {
       await client.query('BEGIN');
-      await client.query(
-        'UPDATE pokemons SET trainer_id = NULL WHERE trainer_id = $1',
-        [id],
-      );
-      const result = await client.query('DELETE FROM trainers WHERE id = $1', [
-        id,
-      ]);
+      await client.query('UPDATE pokemons SET trainer_id = NULL WHERE trainer_id = $1', [id]);
+      const result = await client.query('DELETE FROM trainers WHERE id = $1', [id]);
 
       if (result.rowCount === 0) {
         throw new NotFoundError('Treinador não encontrado no banco de dados');

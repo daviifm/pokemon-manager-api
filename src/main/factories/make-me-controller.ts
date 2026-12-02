@@ -9,10 +9,7 @@ import { makeRepositories } from './repositories';
 
 export function makeMeController(): MeController {
   const { trainerRepository, pokemonRepository } = makeRepositories();
-  const createPokemon = new CreatePokemonUseCase(
-    pokemonRepository,
-    makePokemonGateway(),
-  );
+  const createPokemon = new CreatePokemonUseCase(pokemonRepository, makePokemonGateway());
 
   return new MeController(
     new GetTrainerTeamUseCase(trainerRepository, pokemonRepository),

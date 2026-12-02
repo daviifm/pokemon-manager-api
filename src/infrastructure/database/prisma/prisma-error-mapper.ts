@@ -18,9 +18,7 @@ export class PrismaErrorMapper {
         const target = Array.isArray(error.meta?.target)
           ? (error.meta?.target as string[]).join(', ')
           : 'campo';
-        return new ConflictError(
-          `Já existe um registro cadastrado com este ${target}`,
-        );
+        return new ConflictError(`Já existe um registro cadastrado com este ${target}`);
       }
       case 'P2025': {
         // Registro não encontrado para atualização ou exclusão
@@ -30,16 +28,10 @@ export class PrismaErrorMapper {
       }
       case 'P2003': {
         // Violação de chave estrangeira (ex: trainerId que não existe)
-        return new AppError(
-          'Relacionamento inválido. O recurso associado não existe',
-          400,
-        );
+        return new AppError('Relacionamento inválido. O recurso associado não existe', 400);
       }
       default:
-        return new AppError(
-          'Erro ao processar operação no banco de dados',
-          500,
-        );
+        return new AppError('Erro ao processar operação no banco de dados', 500);
     }
   }
 }

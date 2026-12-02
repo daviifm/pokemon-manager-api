@@ -53,9 +53,7 @@ class Trainer {
             email: changes.email ?? this.email,
             city: changes.city ?? this.city,
             role: changes.role ?? this.role,
-            passwordHash: changes.passwordHash !== undefined
-                ? changes.passwordHash
-                : this.passwordHash,
+            passwordHash: changes.passwordHash !== undefined ? changes.passwordHash : this.passwordHash,
         });
     }
 }

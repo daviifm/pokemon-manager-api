@@ -1,0 +1,38 @@
+# render.yaml — "Blueprint" do Render: a infraestrutura descrita como código.
+# No painel do Render: New + → Blueprint → escolha este repositório.
+# Os valores marcados com `sync: false` são pedidos na criação (nunca vão para o Git).
+services:
+  - type: web
+    name: pokemanager-api
+    runtime: node
+    plan: free
+    branch: main
+    # --include=dev: o build precisa do TypeScript, do tsx e do Prisma CLI
+    # (com NODE_ENV=production o npm pularia as devDependencies).
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Aplica as migrations pendentes no banco do Neon e sobe a API
+    startCommand: npm run start:prod
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # connection string do Neon (com ?sslmode=require)
+        sync: false
+      - key: JWT_SECRET # o Render gera um valor aleatório e seguro
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: TRUST_PROXY # o Render fica na frente da API como proxy
+        value: '1'
+      - key: USE_EXTERNAL_API
+        value: 'true'
+      - key: FRONTEND_URL
+        value: http://localhost:3000
+      - key: ADMIN_NAME
+        value: Brock
+      - key: ADMIN_EMAIL # primeiro líder de ginásio (GYM_LEADER)
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

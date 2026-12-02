@@ -11,9 +11,7 @@ export function extractBearerToken(req: Request): string | null {
 
   const [scheme, token] = authHeader.split(' ');
   if (scheme !== 'Bearer' || !token) {
-    throw new UnauthorizedError(
-      'Formato do token inválido. Use: Authorization: Bearer <token>',
-    );
+    throw new UnauthorizedError('Formato do token inválido. Use: Authorization: Bearer <token>');
   }
   return token;
 }
@@ -40,10 +38,7 @@ async function authenticate(
 // Recebe o TokenProvider e o TokenRepository por parâmetro (injeção de dependência).
 // A instância pronta sai de src/main/factories/make-auth-middlewares.ts.
 export const createEnsureAuthenticated =
-  (
-    tokenProvider: TokenProvider,
-    tokenRepository: TokenRepository,
-  ): RequestHandler =>
+  (tokenProvider: TokenProvider, tokenRepository: TokenRepository): RequestHandler =>
   async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       const token = extractBearerToken(req);
@@ -61,10 +56,7 @@ export const createEnsureAuthenticated =
 // (ex: o e-mail do treinador só aparece para ele mesmo ou para o líder).
 // Sem token = segue como anônimo; token presente mas inválido = 401.
 export const createOptionalAuthentication =
-  (
-    tokenProvider: TokenProvider,
-    tokenRepository: TokenRepository,
-  ): RequestHandler =>
+  (tokenProvider: TokenProvider, tokenRepository: TokenRepository): RequestHandler =>
   async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       const token = extractBearerToken(req);

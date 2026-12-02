@@ -10,10 +10,7 @@ import { makeRepositories } from './repositories';
 
 const { tokenRepository } = makeRepositories();
 
-export const ensureAuthenticated = createEnsureAuthenticated(
-  makeTokenProvider(),
-  tokenRepository,
-);
+export const ensureAuthenticated = createEnsureAuthenticated(makeTokenProvider(), tokenRepository);
 export const optionalAuthentication = createOptionalAuthentication(
   makeTokenProvider(),
   tokenRepository,

@@ -21,9 +21,7 @@ export class CreatePokemonUseCase {
     const details = await this.pokemonGateway.findByName(data.name);
 
     if (!details) {
-      throw new NotFoundError(
-        'Pokémon não encontrado na base oficial da PokeAPI',
-      );
+      throw new NotFoundError('Pokémon não encontrado na base oficial da PokeAPI');
     }
 
     if (data.type && !details.types.includes(data.type)) {

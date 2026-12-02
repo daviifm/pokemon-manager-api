@@ -56,11 +56,7 @@ function noSqlSanitize<T>(target: T): T {
 /**
  * Middleware composto de sanitização profunda (NoSQL + XSS) em body, query e params.
  */
-export const sanitizeRequest = (
-  req: Request,
-  _res: Response,
-  next: NextFunction,
-): void => {
+export const sanitizeRequest = (req: Request, _res: Response, next: NextFunction): void => {
   if (req.body && typeof req.body === 'object') {
     req.body = deepSanitize(noSqlSanitize(req.body));
   }
@@ -76,9 +72,7 @@ export const sanitizeRequest = (
   }
 
   if (req.params && typeof req.params === 'object') {
-    req.params = deepSanitize(
-      noSqlSanitize({ ...req.params }),
-    ) as typeof req.params;
+    req.params = deepSanitize(noSqlSanitize({ ...req.params })) as typeof req.params;
   }
 
   next();

@@ -33,20 +33,13 @@ export class AuthenticateTrainerUseCase {
       throw new UnauthorizedError(INVALID_CREDENTIALS);
     }
 
-    const passwordMatches = await this.hashProvider.compareHash(
-      password,
-      trainer.passwordHash,
-    );
+    const passwordMatches = await this.hashProvider.compareHash(password, trainer.passwordHash);
     if (!passwordMatches) {
       throw new UnauthorizedError(INVALID_CREDENTIALS);
     }
 
     // Emite o par e registra o refresh token no banco (uma nova sessão).
-    const tokens = await issueTokenPair(
-      trainer,
-      this.tokenProvider,
-      this.tokenRepository,
-    );
+    const tokens = await issueTokenPair(trainer, this.tokenProvider, this.tokenRepository);
     return { trainer, tokens };
   }
 }

@@ -12,10 +12,7 @@ import { env } from '@infrastructure/config/env';
 // 1. Configurações dos 4 pilares de segurança de borda
 import { helmetOptions } from '@infrastructure/http/config/helmet-options';
 import { corsOptions } from '@infrastructure/http/config/cors-options';
-import {
-  apiRateLimiter,
-  authRateLimiter,
-} from '@infrastructure/http/middlewares/rate-limiter';
+import { apiRateLimiter, authRateLimiter } from '@infrastructure/http/middlewares/rate-limiter';
 import { sanitizeRequest } from '@infrastructure/http/middlewares/sanitize-request';
 
 // Rotas, documentação e tratamento de erros
@@ -103,9 +100,7 @@ app.use('/api/v1', routes);
 
 // Rota inexistente: devolve o MESMO formato de erro da API (em vez do HTML padrão do Express)
 app.use((req, _res, next) => {
-  next(
-    new AppError(`Rota ${req.method} ${req.originalUrl} não encontrada`, 404),
-  );
+  next(new AppError(`Rota ${req.method} ${req.originalUrl} não encontrada`, 404));
 });
 
 /* -------------------------------------------------------------------------- */

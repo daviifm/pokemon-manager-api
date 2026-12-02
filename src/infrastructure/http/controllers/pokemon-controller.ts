@@ -8,10 +8,7 @@ import { ListPokemonsUseCase } from '@application/use-cases/list-pokemons';
 import { SearchPokemonsByNameUseCase } from '@application/use-cases/search-pokemons-by-name';
 import { UpdatePokemonLevelUseCase } from '@application/use-cases/update-pokemon-level';
 import { UpdatePokemonUseCase } from '@application/use-cases/update-pokemon';
-import {
-  CreatePokemonInput,
-  ListPokemonsQuery,
-} from '../schemas/pokemon-schemas';
+import { CreatePokemonInput, ListPokemonsQuery } from '../schemas/pokemon-schemas';
 import { presentPokemon } from './presenters';
 
 // Controller "fino": traduz HTTP <-> Use Case. SEM try/catch: erros sobem para o
@@ -38,12 +35,8 @@ export class PokemonController {
   };
 
   list = async (req: Request, res: Response): Promise<void> => {
-    const result = await this.listPokemons.execute(
-      req.query as unknown as ListPokemonsQuery,
-    );
-    res
-      .status(200)
-      .json({ data: result.data.map(presentPokemon), meta: result.meta });
+    const result = await this.listPokemons.execute(req.query as unknown as ListPokemonsQuery);
+    res.status(200).json({ data: result.data.map(presentPokemon), meta: result.meta });
   };
 
   search = async (req: Request, res: Response): Promise<void> => {
@@ -58,10 +51,7 @@ export class PokemonController {
   };
 
   replace = async (req: Request, res: Response): Promise<void> => {
-    const pokemon = await this.updatePokemon.execute(
-      String(req.params.id),
-      req.body,
-    );
+    const pokemon = await this.updatePokemon.execute(String(req.params.id), req.body);
     res.status(200).json({
       message: 'Pokémon atualizado com sucesso!',
       data: presentPokemon(pokemon),
@@ -69,10 +59,7 @@ export class PokemonController {
   };
 
   patchLevel = async (req: Request, res: Response): Promise<void> => {
-    const pokemon = await this.updateLevel.execute(
-      String(req.params.id),
-      req.body.level,
-    );
+    const pokemon = await this.updateLevel.execute(String(req.params.id), req.body.level);
     res.status(200).json({
       message: 'Nível atualizado com sucesso!',
       data: presentPokemon(pokemon),

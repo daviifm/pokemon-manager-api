@@ -10,11 +10,7 @@ export interface RefreshTokenRecord {
 }
 
 export interface TokenRepository {
-  createRefreshToken(
-    userId: string,
-    token: string,
-    expiresIn: Date,
-  ): Promise<void>;
+  createRefreshToken(userId: string, token: string, expiresIn: Date): Promise<void>;
   findRefreshToken(token: string): Promise<RefreshTokenRecord | null>;
   // Queima TODOS os refresh tokens do treinador (rotação e logout).
   deleteRefreshTokenByUserId(userId: string): Promise<void>;

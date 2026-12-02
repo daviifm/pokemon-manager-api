@@ -13,8 +13,9 @@ const prisma_token_repository_1 = require("../../infrastructure/database/prisma/
 const prisma_trainer_repository_1 = require("../../infrastructure/database/prisma/repositories/prisma-trainer-repository.js");
 const env_1 = require("../../infrastructure/config/env.js");
 // O valor já chega validado pelo Zod (src/infrastructure/config/env.ts).
+// Nos testes, o .env.test define DB_DRIVER=memory; no CI, o workflow usa prisma.
 function resolveDbDriver() {
-    return env_1.env.NODE_ENV === 'test' ? 'memory' : env_1.env.DB_DRIVER;
+    return env_1.env.DB_DRIVER;
 }
 // Singleton: pokémons e treinadores compartilham o mesmo "banco" (importante na memória).
 let cached;

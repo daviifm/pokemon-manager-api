@@ -1,9 +1,6 @@
 // src/infrastructure/http/routes/trainer-routes.ts
 import { Router } from 'express';
-import {
-  ensureAuthenticated,
-  optionalAuthentication,
-} from '@main/factories/make-auth-middlewares';
+import { ensureAuthenticated, optionalAuthentication } from '@main/factories/make-auth-middlewares';
 import { makeTrainerController } from '@main/factories/make-trainer-controller';
 import { asyncHandler } from '../middlewares/async-handler';
 import { ensureRole, ensureSelfOrRole } from '../middlewares/ensure-role';

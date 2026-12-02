@@ -33,9 +33,7 @@ class PokemonController {
     };
     list = async (req, res) => {
         const result = await this.listPokemons.execute(req.query);
-        res
-            .status(200)
-            .json({ data: result.data.map(presenters_1.presentPokemon), meta: result.meta });
+        res.status(200).json({ data: result.data.map(presenters_1.presentPokemon), meta: result.meta });
     };
     search = async (req, res) => {
         const { name } = req.query;

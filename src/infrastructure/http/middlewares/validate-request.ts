@@ -10,11 +10,7 @@ interface RequestValidationSchemas {
 }
 
 export const validateRequest = (schemas: RequestValidationSchemas) => {
-  return async (
-    req: Request,
-    _res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       if (schemas.body) {
         req.body = await schemas.body.parseAsync(req.body);
@@ -41,9 +37,7 @@ export const validateRequest = (schemas: RequestValidationSchemas) => {
           message: issue.message,
         }));
 
-        return next(
-          new AppError('Dados de entrada inválidos', 400, issueDetails),
-        );
+        return next(new AppError('Dados de entrada inválidos', 400, issueDetails));
       }
       next(error);
     }

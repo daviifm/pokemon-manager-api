@@ -50,9 +50,7 @@ class PokeApiAxiosGateway {
     http;
     policy;
     constructor(options = {}) {
-        const baseURL = options.baseUrl ??
-            process.env.POKEAPI_BASE_URL ??
-            'https://pokeapi.co/api/v2';
+        const baseURL = options.baseUrl ?? process.env.POKEAPI_BASE_URL ?? 'https://pokeapi.co/api/v2';
         const timeout = options.timeoutMs ?? Number(process.env.POKEAPI_TIMEOUT_MS ?? 3000);
         const attempts = options.maxAttempts ?? 3;
         this.http = axios_1.default.create({ baseURL, timeout });

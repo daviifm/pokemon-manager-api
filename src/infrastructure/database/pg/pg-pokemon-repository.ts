@@ -97,9 +97,7 @@ export class PgPokemonRepository implements PokemonRepository {
     }
   }
 
-  async findAll(
-    filters: PokemonListFilters,
-  ): Promise<PaginatedResult<Pokemon>> {
+  async findAll(filters: PokemonListFilters): Promise<PaginatedResult<Pokemon>> {
     const conditions: string[] = ['level BETWEEN $1 AND $2'];
     const params: unknown[] = [filters.minLevel, filters.maxLevel];
 
@@ -177,10 +175,10 @@ export class PgPokemonRepository implements PokemonRepository {
   }
 
   async updateLevel(id: string, newLevel: number): Promise<void> {
-    await postgresPool.query(
-      'UPDATE pokemons SET level = $1, updated_at = NOW() WHERE id = $2',
-      [newLevel, id],
-    );
+    await postgresPool.query('UPDATE pokemons SET level = $1, updated_at = NOW() WHERE id = $2', [
+      newLevel,
+      id,
+    ]);
   }
 
   async delete(id: string): Promise<void> {

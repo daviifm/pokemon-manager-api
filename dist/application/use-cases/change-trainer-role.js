@@ -10,7 +10,7 @@ class ChangeTrainerRoleUseCase {
     constructor(trainerRepository) {
         this.trainerRepository = trainerRepository;
     }
-    async execute({ targetId, newRole, currentUserId, }) {
+    async execute({ targetId, newRole, currentUserId }) {
         // Evita que o único líder se rebaixe sem querer e o sistema fique sem admin.
         if (targetId === currentUserId) {
             throw new forbidden_error_1.ForbiddenError('Você não pode alterar o seu próprio perfil de acesso');

@@ -101,9 +101,7 @@ class InMemoryPokemonGateway {
             throw new app_error_1.AppError('O serviço externo da PokeAPI está temporariamente indisponível. Tente novamente mais tarde', 503);
         }
         const found = FAKE_DB[name.trim().toLowerCase()];
-        return found
-            ? { ...found, types: [...found.types], baseStats: { ...found.baseStats } }
-            : null;
+        return found ? { ...found, types: [...found.types], baseStats: { ...found.baseStats } } : null;
     }
 }
 exports.InMemoryPokemonGateway = InMemoryPokemonGateway;

@@ -32,9 +32,7 @@ class TrainerController {
     };
     list = async (req, res) => {
         const trainers = await this.listTrainers.execute();
-        res
-            .status(200)
-            .json({ data: trainers.map((t) => (0, presenters_1.presentTrainer)(t, req.user)) });
+        res.status(200).json({ data: trainers.map((t) => (0, presenters_1.presentTrainer)(t, req.user)) });
     };
     show = async (req, res) => {
         const trainer = await this.getById.execute(String(req.params.id));

@@ -50,9 +50,7 @@ export class Trainer {
 
     const role = props.role ?? 'TRAINER';
     if (!TRAINER_ROLES.includes(role)) {
-      throw new ValidationError(
-        `Perfil inválido. Use: ${TRAINER_ROLES.join(', ')}`,
-      );
+      throw new ValidationError(`Perfil inválido. Use: ${TRAINER_ROLES.join(', ')}`);
     }
 
     this.id = props.id;
@@ -75,10 +73,7 @@ export class Trainer {
       email: changes.email ?? this.email,
       city: changes.city ?? this.city,
       role: changes.role ?? this.role,
-      passwordHash:
-        changes.passwordHash !== undefined
-          ? changes.passwordHash
-          : this.passwordHash,
+      passwordHash: changes.passwordHash !== undefined ? changes.passwordHash : this.passwordHash,
     });
   }
 }

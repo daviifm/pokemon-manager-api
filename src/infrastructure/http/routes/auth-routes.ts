@@ -5,11 +5,7 @@ import { makeAuthController } from '@main/factories/make-auth-controller';
 import { ensureAuthenticated } from '@main/factories/make-auth-middlewares';
 import { asyncHandler } from '../middlewares/async-handler';
 import { validateRequest } from '../middlewares/validate-request';
-import {
-  loginSchema,
-  refreshTokenSchema,
-  registerTrainerSchema,
-} from '../schemas/trainer-schemas';
+import { loginSchema, refreshTokenSchema, registerTrainerSchema } from '../schemas/trainer-schemas';
 
 const authRoutes = Router();
 const controller = makeAuthController();

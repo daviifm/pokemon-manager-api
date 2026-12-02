@@ -20,9 +20,7 @@ class PgTokenRepository {
             : null;
     }
     async deleteRefreshTokenByUserId(userId) {
-        await postgres_pool_1.postgresPool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [
-            userId,
-        ]);
+        await postgres_pool_1.postgresPool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
     }
     async invalidateToken(token, ttlInSeconds) {
         // Expurgo automático das entradas vencidas

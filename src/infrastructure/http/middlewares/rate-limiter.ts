@@ -11,8 +11,7 @@ export const apiRateLimiter = rateLimit({
   message: {
     status: 'error',
     statusCode: 429,
-    message:
-      'Muitas requisições originadas deste IP. Tente novamente em 15 minutos.',
+    message: 'Muitas requisições originadas deste IP. Tente novamente em 15 minutos.',
   },
 });
 

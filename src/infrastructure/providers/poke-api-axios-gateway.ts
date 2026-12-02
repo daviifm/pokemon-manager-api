@@ -10,10 +10,7 @@ import {
 } from 'cockatiel';
 import { z } from 'zod';
 import { AppError } from '@domain/errors/app-error';
-import {
-  ExternalPokemonDetails,
-  IPokeApiGateway,
-} from '@domain/providers/poke-api-gateway';
+import { ExternalPokemonDetails, IPokeApiGateway } from '@domain/providers/poke-api-gateway';
 
 // ---------------------------------------------------------------------------
 // 1. Anti-Corruption Layer: o "contrato" do que esperamos da PokéAPI.
@@ -69,12 +66,8 @@ export class PokeApiAxiosGateway implements IPokeApiGateway {
   private readonly policy;
 
   constructor(options: PokeApiGatewayOptions = {}) {
-    const baseURL =
-      options.baseUrl ??
-      process.env.POKEAPI_BASE_URL ??
-      'https://pokeapi.co/api/v2';
-    const timeout =
-      options.timeoutMs ?? Number(process.env.POKEAPI_TIMEOUT_MS ?? 3000);
+    const baseURL = options.baseUrl ?? process.env.POKEAPI_BASE_URL ?? 'https://pokeapi.co/api/v2';
+    const timeout = options.timeoutMs ?? Number(process.env.POKEAPI_TIMEOUT_MS ?? 3000);
     const attempts = options.maxAttempts ?? 3;
 
     this.http = axios.create({ baseURL, timeout });
@@ -102,9 +95,7 @@ export class PokeApiAxiosGateway implements IPokeApiGateway {
 
     try {
       const response = await this.policy.execute(() =>
-        this.http.get(
-          `/pokemon/${encodeURIComponent(name.trim().toLowerCase())}`,
-        ),
+        this.http.get(`/pokemon/${encodeURIComponent(name.trim().toLowerCase())}`),
       );
       raw = (response as { data: unknown }).data;
     } catch (error) {

@@ -37,9 +37,7 @@ class Pokemon {
         if (!name) {
             throw new validation_error_1.ValidationError('O nome do Pokémon é obrigatório');
         }
-        if (!Number.isInteger(props.level) ||
-            props.level < exports.MIN_LEVEL ||
-            props.level > exports.MAX_LEVEL) {
+        if (!Number.isInteger(props.level) || props.level < exports.MIN_LEVEL || props.level > exports.MAX_LEVEL) {
             throw new validation_error_1.ValidationError(`O nível deve ser um inteiro entre ${exports.MIN_LEVEL} e ${exports.MAX_LEVEL}`);
         }
         if (props.types.length < 1 || props.types.length > 2) {

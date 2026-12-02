@@ -20,10 +20,7 @@ export interface PokemonProps {
   weight?: number | null;
 }
 
-function assertOptionalNonNegativeInt(
-  value: number | null | undefined,
-  label: string,
-): void {
+function assertOptionalNonNegativeInt(value: number | null | undefined, label: string): void {
   if (value != null && (!Number.isInteger(value) || value < 0)) {
     throw new ValidationError(`${label} deve ser um inteiro não negativo`);
   }
@@ -50,9 +47,7 @@ export class Pokemon {
     }
 
     if (!Number.isInteger(props.pokedexNumber) || props.pokedexNumber < 1) {
-      throw new ValidationError(
-        'O número da Pokédex deve ser um inteiro positivo',
-      );
+      throw new ValidationError('O número da Pokédex deve ser um inteiro positivo');
     }
 
     const name = props.name?.trim();
@@ -60,14 +55,8 @@ export class Pokemon {
       throw new ValidationError('O nome do Pokémon é obrigatório');
     }
 
-    if (
-      !Number.isInteger(props.level) ||
-      props.level < MIN_LEVEL ||
-      props.level > MAX_LEVEL
-    ) {
-      throw new ValidationError(
-        `O nível deve ser um inteiro entre ${MIN_LEVEL} e ${MAX_LEVEL}`,
-      );
+    if (!Number.isInteger(props.level) || props.level < MIN_LEVEL || props.level > MAX_LEVEL) {
+      throw new ValidationError(`O nível deve ser um inteiro entre ${MIN_LEVEL} e ${MAX_LEVEL}`);
     }
 
     if (props.types.length < 1 || props.types.length > 2) {
@@ -110,8 +99,7 @@ export class Pokemon {
       types: this.types,
       baseStats: this.baseStats,
       level: changes.level ?? this.level,
-      trainerId:
-        changes.trainerId === undefined ? this.trainerId : changes.trainerId,
+      trainerId: changes.trainerId === undefined ? this.trainerId : changes.trainerId,
       spriteUrl: this.spriteUrl,
       baseExperience: this.baseExperience,
       height: this.height,

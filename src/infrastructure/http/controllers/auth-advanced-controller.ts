@@ -22,12 +22,8 @@ export class AuthAdvancedController {
 
   // POST /auth/refresh-token
   refreshToken = async (req: Request, res: Response): Promise<void> => {
-    const tokens = await this.refreshTokenUseCase.execute(
-      req.body.refreshToken,
-    );
-    res
-      .status(200)
-      .json({ message: 'Token renovado com sucesso!', data: tokens });
+    const tokens = await this.refreshTokenUseCase.execute(req.body.refreshToken);
+    res.status(200).json({ message: 'Token renovado com sucesso!', data: tokens });
   };
 
   // POST /auth/logout

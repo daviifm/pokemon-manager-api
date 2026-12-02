@@ -16,11 +16,7 @@ export async function issueTokenPair(
   });
   const refresh = tokenProvider.generateRefreshToken();
 
-  await tokenRepository.createRefreshToken(
-    trainer.id,
-    refresh.token,
-    refresh.expiresIn,
-  );
+  await tokenRepository.createRefreshToken(trainer.id, refresh.token, refresh.expiresIn);
 
   return {
     accessToken,

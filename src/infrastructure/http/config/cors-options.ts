@@ -28,7 +28,5 @@ export const corsOptions: CorsOptionsDelegate<Request> = (req, callback) => {
   }
 
   // AppError (e não Error) para o errorHandler responder 403 em vez de 500.
-  return callback(
-    new AppError('Origem não permitida pela política de CORS.', 403),
-  );
+  return callback(new AppError('Origem não permitida pela política de CORS.', 403));
 };

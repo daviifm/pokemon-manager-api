@@ -22,6 +22,8 @@ async function bootstrapGymLeader(): Promise<void> {
   });
 
   if (result === 'created') {
+    // Log de inicialização intencional (a regra no-console barra só os esquecidos)
+    // eslint-disable-next-line no-console
     console.log(`🏅 Líder de ginásio inicial criado: ${env.ADMIN_EMAIL}`);
   }
 }
@@ -30,7 +32,10 @@ async function start(): Promise<void> {
   await bootstrapGymLeader();
 
   app.listen(env.PORT, () => {
+    // Logs de inicialização intencionais (a regra no-console barra só os esquecidos)
+    // eslint-disable-next-line no-console
     console.log(`🚀 Servidor rodando em http://localhost:${env.PORT}`);
+    // eslint-disable-next-line no-console
     console.log(`📚 Documentação em http://localhost:${env.PORT}/api/docs`);
   });
 }

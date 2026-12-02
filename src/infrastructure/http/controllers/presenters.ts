@@ -37,8 +37,7 @@ export interface Viewer {
 // o hash da senha NUNCA sai, nem se alguém adicionar campos novos à entidade.
 // O e-mail (dado pessoal) só aparece para o próprio treinador ou para o líder.
 export const presentTrainer = (t: Trainer, viewer?: Viewer) => {
-  const canSeePrivate =
-    !!viewer && (viewer.id === t.id || viewer.role === 'GYM_LEADER');
+  const canSeePrivate = !!viewer && (viewer.id === t.id || viewer.role === 'GYM_LEADER');
 
   return {
     id: t.id,
@@ -58,13 +57,7 @@ export const presentPokedexEntry = (d: ExternalPokemonDetails) => {
     types: [...d.types],
     baseStats: {
       ...s,
-      total:
-        s.hp +
-        s.attack +
-        s.defense +
-        s.specialAttack +
-        s.specialDefense +
-        s.speed,
+      total: s.hp + s.attack + s.defense + s.specialAttack + s.specialDefense + s.speed,
     },
     spriteUrl: d.spriteUrl,
     baseExperience: d.baseExperience,
