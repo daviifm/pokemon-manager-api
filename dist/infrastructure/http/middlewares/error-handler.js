@@ -35,6 +35,10 @@ const errorHandler = (error, _req, res, _next) => {
     if (error.type === 'entity.parse.failed') {
         return send(res, 400, 'O corpo da requisição não é um JSON válido');
     }
+    // 3b. Corpo maior que o limite configurado no express.json (proteção contra DoS)
+    if (error.type === 'entity.too.large') {
+        return send(res, 413, 'O corpo da requisição é grande demais');
+    }
     // 4. Erros conhecidos do Prisma, traduzidos para erros de domínio
     if (error instanceof client_1.Prisma.PrismaClientKnownRequestError) {
         const appError = prisma_error_mapper_1.PrismaErrorMapper.toAppError(error);

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.presentTrainer = exports.presentPokemon = void 0;
+exports.presentPokedexEntry = exports.presentTrainer = exports.presentPokemon = void 0;
 // Presenters: traduzem entidades do domínio para o JSON da API. Necessário porque
 // o `total` (BST) é um getter da classe e o JSON.stringify não o enxergaria.
 const presentPokemon = (p) => ({
@@ -25,10 +25,40 @@ const presentPokemon = (p) => ({
     weight: p.weight,
 });
 exports.presentPokemon = presentPokemon;
-const presentTrainer = (t) => ({
-    id: t.id,
-    name: t.name,
-    email: t.email,
-    city: t.city,
-});
+// Serialização SEGURA do treinador (DTO de saída). Lista branca de campos:
+// o hash da senha NUNCA sai, nem se alguém adicionar campos novos à entidade.
+// O e-mail (dado pessoal) só aparece para o próprio treinador ou para o líder.
+const presentTrainer = (t, viewer) => {
+    const canSeePrivate = !!viewer && (viewer.id === t.id || viewer.role === 'GYM_LEADER');
+    return {
+        id: t.id,
+        name: t.name,
+        city: t.city,
+        role: t.role,
+        ...(canSeePrivate ? { email: t.email } : {}),
+    };
+};
 exports.presentTrainer = presentTrainer;
+// DTO da Pokédex: dados da espécie vindos da PokéAPI (nada aqui é salvo no banco).
+const presentPokedexEntry = (d) => {
+    const s = d.baseStats;
+    return {
+        pokedexNumber: d.pokedexNumber,
+        name: d.name,
+        types: [...d.types],
+        baseStats: {
+            ...s,
+            total: s.hp +
+                s.attack +
+                s.defense +
+                s.specialAttack +
+                s.specialDefense +
+                s.speed,
+        },
+        spriteUrl: d.spriteUrl,
+        baseExperience: d.baseExperience,
+        height: d.height,
+        weight: d.weight,
+    };
+};
+exports.presentPokedexEntry = presentPokedexEntry;

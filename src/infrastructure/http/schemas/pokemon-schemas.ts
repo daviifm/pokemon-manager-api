@@ -45,6 +45,16 @@ export const createPokemonSchema = z.object({
   trainerId: uuidSchema('O trainerId').nullish(),
 });
 
+// POST /trainers/:trainerId/captures: só o nome é obrigatório; nível padrão 5.
+export const capturePokemonSchema = z.object({
+  name: createPokemonSchema.shape.name,
+  level: levelSchema.default(5),
+});
+
+export const trainerIdParamSchema = z.object({
+  trainerId: z.string().uuid('O trainerId deve ser um UUID válido'),
+});
+
 // PUT /pokemons/:id (substituição): nível obrigatório; trainerId ausente/null = selvagem.
 export const replacePokemonSchema = z.object({
   level: levelSchema,
@@ -100,7 +110,7 @@ export const listPokemonsQuerySchema = z
     path: ['minLevel'],
   });
 
-// GET /pokemons/search?name=
+// GET /pokemons/search?name= e GET /pokedex/search?name=
 export const searchPokemonsQuerySchema = z.object({
   name: z
     .string({ required_error: 'O parâmetro name é obrigatório' })

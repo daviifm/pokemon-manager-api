@@ -1,8 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UpdateTrainerUseCase = void 0;
-// src/application/use-cases/update-trainer.ts
-const trainer_1 = require("../../domain/entities/trainer.js");
 const not_found_error_1 = require("../../domain/errors/not-found-error.js");
 class UpdateTrainerUseCase {
     trainerRepository;
@@ -14,11 +12,11 @@ class UpdateTrainerUseCase {
         if (!existing) {
             throw new not_found_error_1.NotFoundError('Treinador não encontrado');
         }
-        const updated = new trainer_1.Trainer({
-            id: existing.id,
-            name: data.name ?? existing.name,
-            email: data.email ?? existing.email,
-            city: data.city ?? existing.city,
+        // `with` preserva o que não mudou (inclusive perfil e hash da senha).
+        const updated = existing.with({
+            name: data.name,
+            email: data.email,
+            city: data.city,
         });
         await this.trainerRepository.update(updated);
         return updated;

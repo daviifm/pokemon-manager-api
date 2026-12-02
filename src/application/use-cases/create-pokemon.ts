@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'; // biblioteca padrão do Node (não é
 import { Pokemon } from '@domain/entities/pokemon';
 import { NotFoundError } from '@domain/errors/not-found-error';
 import { ValidationError } from '@domain/errors/validation-error';
-import { PokemonExternalGateway } from '@domain/gateways/pokemon-external-gateway';
+import { IPokeApiGateway } from '@domain/providers/poke-api-gateway';
 import { PokemonRepository } from '@domain/repositories/pokemon-repository';
 import { CreatePokemonDTO } from '@application/dtos/pokemon-dtos';
 import { ensureTeamHasRoom } from './ensure-team-has-room';
@@ -14,7 +14,7 @@ import { ensureTeamHasRoom } from './ensure-team-has-room';
 export class CreatePokemonUseCase {
   constructor(
     private readonly pokemonRepository: PokemonRepository,
-    private readonly pokemonGateway: PokemonExternalGateway,
+    private readonly pokemonGateway: IPokeApiGateway,
   ) {}
 
   async execute(data: CreatePokemonDTO): Promise<Pokemon> {

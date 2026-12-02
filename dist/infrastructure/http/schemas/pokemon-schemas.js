@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.searchPokemonsQuerySchema = exports.listPokemonsQuerySchema = exports.idParamSchema = exports.updatePokemonLevelSchema = exports.replacePokemonSchema = exports.createPokemonSchema = void 0;
+exports.searchPokemonsQuerySchema = exports.listPokemonsQuerySchema = exports.idParamSchema = exports.updatePokemonLevelSchema = exports.replacePokemonSchema = exports.trainerIdParamSchema = exports.capturePokemonSchema = exports.createPokemonSchema = void 0;
 // src/infrastructure/http/schemas/pokemon-schemas.ts
 const zod_1 = require("zod");
 const pokemon_type_1 = require("../../../domain/value-objects/pokemon-type.js");
@@ -39,6 +39,14 @@ exports.createPokemonSchema = zod_1.z.object({
     type: pokemonTypeSchema.optional(),
     level: levelSchema,
     trainerId: uuidSchema('O trainerId').nullish(),
+});
+// POST /trainers/:trainerId/captures: só o nome é obrigatório; nível padrão 5.
+exports.capturePokemonSchema = zod_1.z.object({
+    name: exports.createPokemonSchema.shape.name,
+    level: levelSchema.default(5),
+});
+exports.trainerIdParamSchema = zod_1.z.object({
+    trainerId: zod_1.z.string().uuid('O trainerId deve ser um UUID válido'),
 });
 // PUT /pokemons/:id (substituição): nível obrigatório; trainerId ausente/null = selvagem.
 exports.replacePokemonSchema = zod_1.z.object({
@@ -90,7 +98,7 @@ exports.listPokemonsQuerySchema = zod_1.z
     message: 'minLevel não pode ser maior que maxLevel',
     path: ['minLevel'],
 });
-// GET /pokemons/search?name=
+// GET /pokemons/search?name= e GET /pokedex/search?name=
 exports.searchPokemonsQuerySchema = zod_1.z.object({
     name: zod_1.z
         .string({ required_error: 'O parâmetro name é obrigatório' })

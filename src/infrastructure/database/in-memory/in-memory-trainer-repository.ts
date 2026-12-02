@@ -24,6 +24,11 @@ export class InMemoryTrainerRepository implements TrainerRepository {
     return this.trainers.find((t) => t.id === id) ?? null;
   }
 
+  async findByEmail(email: string): Promise<Trainer | null> {
+    const normalized = email.trim().toLowerCase();
+    return this.trainers.find((t) => t.email === normalized) ?? null;
+  }
+
   async update(trainer: Trainer): Promise<void> {
     this.assertEmailIsFree(trainer);
     const index = this.trainers.findIndex((t) => t.id === trainer.id);

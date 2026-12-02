@@ -4,7 +4,9 @@ exports.pokemonRoutes = void 0;
 // src/infrastructure/http/routes/pokemon-routes.ts
 const express_1 = require("express");
 const make_pokemon_controller_1 = require("../../../main/factories/make-pokemon-controller.js");
+const make_auth_middlewares_1 = require("../../../main/factories/make-auth-middlewares.js");
 const async_handler_1 = require("../middlewares/async-handler");
+const ensure_role_1 = require("../middlewares/ensure-role");
 const validate_request_1 = require("../middlewares/validate-request");
 const pokemon_schemas_1 = require("../schemas/pokemon-schemas");
 const pokemonRoutes = (0, express_1.Router)();
@@ -34,11 +36,14 @@ pokemonRoutes.get('/search', (0, validate_request_1.validateRequest)({ query: po
     */
     return controller.search(req, res);
 }));
-pokemonRoutes.post('/', (0, validate_request_1.validateRequest)({ body: pokemon_schemas_1.createPokemonSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
+pokemonRoutes.post('/', make_auth_middlewares_1.ensureAuthenticated, (0, ensure_role_1.ensureRole)(['GYM_LEADER']), (0, validate_request_1.validateRequest)({ body: pokemon_schemas_1.createPokemonSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
     /*
       #swagger.auto = false
       #swagger.tags = ['Pokemons']
-      #swagger.summary = 'Cadastra um Pokémon'
+      #swagger.summary = 'Cadastra um Pokémon (só GYM_LEADER)'
+      #swagger.security = [{ "bearerAuth": [] }]
+      #swagger.responses[401] = { description: 'Sem token ou token inválido', content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedResponse' } } } }
+      #swagger.responses[403] = { description: 'Só GYM_LEADER gerencia o catálogo', content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenResponse' } } } }
       #swagger.description = 'Informe só o nome da espécie e o nível. Tipos, status base, sprite, experiência, altura e peso são buscados na PokéAPI. Se trainerId for informado, vale a regra dos 6 Pokémons por time.'
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/CreatePokemon' } } } }
       #swagger.responses[201] = { description: 'Criado', content: { 'application/json': { schema: { $ref: '#/components/schemas/PokemonCreatedResponse' } } } }
@@ -77,11 +82,14 @@ pokemonRoutes.get('/:id', (0, validate_request_1.validateRequest)({ params: poke
     */
     return controller.show(req, res);
 }));
-pokemonRoutes.put('/:id', (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema, body: pokemon_schemas_1.replacePokemonSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
+pokemonRoutes.put('/:id', make_auth_middlewares_1.ensureAuthenticated, (0, ensure_role_1.ensureRole)(['GYM_LEADER']), (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema, body: pokemon_schemas_1.replacePokemonSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
     /*
       #swagger.auto = false
       #swagger.tags = ['Pokemons']
-      #swagger.summary = 'Substitui nível e treinador (PUT)'
+      #swagger.summary = 'Substitui nível e treinador (PUT) (só GYM_LEADER)'
+      #swagger.security = [{ "bearerAuth": [] }]
+      #swagger.responses[401] = { description: 'Sem token ou token inválido', content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedResponse' } } } }
+      #swagger.responses[403] = { description: 'Só GYM_LEADER gerencia o catálogo', content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenResponse' } } } }
       #swagger.description = 'Substitui os campos editáveis. trainerId ausente ou null deixa o Pokémon selvagem. Trocar de treinador respeita a regra dos 6.'
       #swagger.parameters['id'] = { in: 'path', required: true, type: 'string', description: 'UUID do Pokémon' }
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/ReplacePokemon' } } } }
@@ -92,11 +100,14 @@ pokemonRoutes.put('/:id', (0, validate_request_1.validateRequest)({ params: poke
     */
     return controller.replace(req, res);
 }));
-pokemonRoutes.patch('/:id/level', (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema, body: pokemon_schemas_1.updatePokemonLevelSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
+pokemonRoutes.patch('/:id/level', make_auth_middlewares_1.ensureAuthenticated, (0, ensure_role_1.ensureRole)(['GYM_LEADER']), (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema, body: pokemon_schemas_1.updatePokemonLevelSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
     /*
       #swagger.auto = false
       #swagger.tags = ['Pokemons']
-      #swagger.summary = 'Atualiza só o nível'
+      #swagger.summary = 'Atualiza só o nível (só GYM_LEADER)'
+      #swagger.security = [{ "bearerAuth": [] }]
+      #swagger.responses[401] = { description: 'Sem token ou token inválido', content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedResponse' } } } }
+      #swagger.responses[403] = { description: 'Só GYM_LEADER gerencia o catálogo', content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenResponse' } } } }
       #swagger.parameters['id'] = { in: 'path', required: true, type: 'string', description: 'UUID do Pokémon' }
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/PatchLevel' } } } }
       #swagger.responses[200] = { description: 'Nível atualizado', content: { 'application/json': { schema: { $ref: '#/components/schemas/PokemonCreatedResponse' } } } }
@@ -105,11 +116,14 @@ pokemonRoutes.patch('/:id/level', (0, validate_request_1.validateRequest)({ para
     */
     return controller.patchLevel(req, res);
 }));
-pokemonRoutes.delete('/:id', (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
+pokemonRoutes.delete('/:id', make_auth_middlewares_1.ensureAuthenticated, (0, ensure_role_1.ensureRole)(['GYM_LEADER']), (0, validate_request_1.validateRequest)({ params: pokemon_schemas_1.idParamSchema }), (0, async_handler_1.asyncHandler)(async (req, res) => {
     /*
       #swagger.auto = false
       #swagger.tags = ['Pokemons']
-      #swagger.summary = 'Remove um Pokémon'
+      #swagger.summary = 'Remove um Pokémon (só GYM_LEADER)'
+      #swagger.security = [{ "bearerAuth": [] }]
+      #swagger.responses[401] = { description: 'Sem token ou token inválido', content: { 'application/json': { schema: { $ref: '#/components/schemas/UnauthorizedResponse' } } } }
+      #swagger.responses[403] = { description: 'Só GYM_LEADER gerencia o catálogo', content: { 'application/json': { schema: { $ref: '#/components/schemas/ForbiddenResponse' } } } }
       #swagger.parameters['id'] = { in: 'path', required: true, type: 'string', description: 'UUID do Pokémon' }
       #swagger.responses[204] = { description: 'Removido (sem corpo)' }
       #swagger.responses[404] = { description: 'Não encontrado', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }

@@ -3,27 +3,31 @@
 // DB_DRIVER (prisma | pg | memory). Os Use Cases só enxergam as interfaces.
 // Em NODE_ENV=test usamos sempre a memória (testes não dependem de banco).
 import { PokemonRepository } from '@domain/repositories/pokemon-repository';
+import { TokenRepository } from '@domain/repositories/token-repository';
 import { TrainerRepository } from '@domain/repositories/trainer-repository';
 import { InMemoryPokemonRepository } from '@infrastructure/database/in-memory/in-memory-pokemon-repository';
+import { InMemoryTokenRepository } from '@infrastructure/database/in-memory/in-memory-token-repository';
 import { InMemoryTrainerRepository } from '@infrastructure/database/in-memory/in-memory-trainer-repository';
 import { PgPokemonRepository } from '@infrastructure/database/pg/pg-pokemon-repository';
+import { PgTokenRepository } from '@infrastructure/database/pg/pg-token-repository';
 import { PgTrainerRepository } from '@infrastructure/database/pg/pg-trainer-repository';
-import { PrismaPokemonRepository } from '@infrastructure/database/prisma/prisma-pokemon-repository';
-import { PrismaTrainerRepository } from '@infrastructure/database/prisma/prisma-trainer-repository';
+import { PrismaPokemonRepository } from '@infrastructure/database/prisma/repositories/prisma-pokemon-repository';
+import { PrismaTokenRepository } from '@infrastructure/database/prisma/repositories/prisma-token.repository';
+import { PrismaTrainerRepository } from '@infrastructure/database/prisma/repositories/prisma-trainer-repository';
+
+import { env } from '@infrastructure/config/env';
 
 export type DbDriver = 'prisma' | 'pg' | 'memory';
 
+// O valor já chega validado pelo Zod (src/infrastructure/config/env.ts).
 export function resolveDbDriver(): DbDriver {
-  if (process.env.NODE_ENV === 'test') return 'memory';
-  const driver = (process.env.DB_DRIVER ?? 'prisma').toLowerCase();
-  if (driver === 'prisma' || driver === 'pg' || driver === 'memory')
-    return driver;
-  throw new Error(`DB_DRIVER inválido: "${driver}". Use prisma, pg ou memory.`);
+  return env.NODE_ENV === 'test' ? 'memory' : env.DB_DRIVER;
 }
 
 interface Repositories {
   pokemonRepository: PokemonRepository;
   trainerRepository: TrainerRepository;
+  tokenRepository: TokenRepository;
 }
 
 // Singleton: pokémons e treinadores compartilham o mesmo "banco" (importante na memória).
@@ -37,6 +41,7 @@ export function makeRepositories(): Repositories {
       cached = {
         pokemonRepository: new PgPokemonRepository(),
         trainerRepository: new PgTrainerRepository(),
+        tokenRepository: new PgTokenRepository(),
       };
       break;
     case 'memory': {
@@ -44,6 +49,7 @@ export function makeRepositories(): Repositories {
       cached = {
         pokemonRepository,
         trainerRepository: new InMemoryTrainerRepository(pokemonRepository),
+        tokenRepository: new InMemoryTokenRepository(),
       };
       break;
     }
@@ -51,6 +57,7 @@ export function makeRepositories(): Repositories {
       cached = {
         pokemonRepository: new PrismaPokemonRepository(),
         trainerRepository: new PrismaTrainerRepository(),
+        tokenRepository: new PrismaTokenRepository(),
       };
   }
   return cached;

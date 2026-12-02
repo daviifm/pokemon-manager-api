@@ -20,6 +20,10 @@ class InMemoryTrainerRepository {
     async findById(id) {
         return this.trainers.find((t) => t.id === id) ?? null;
     }
+    async findByEmail(email) {
+        const normalized = email.trim().toLowerCase();
+        return this.trainers.find((t) => t.email === normalized) ?? null;
+    }
     async update(trainer) {
         this.assertEmailIsFree(trainer);
         const index = this.trainers.findIndex((t) => t.id === trainer.id);

@@ -14,11 +14,11 @@ export class UpdateTrainerUseCase {
       throw new NotFoundError('Treinador não encontrado');
     }
 
-    const updated = new Trainer({
-      id: existing.id,
-      name: data.name ?? existing.name,
-      email: data.email ?? existing.email,
-      city: data.city ?? existing.city,
+    // `with` preserva o que não mudou (inclusive perfil e hash da senha).
+    const updated = existing.with({
+      name: data.name,
+      email: data.email,
+      city: data.city,
     });
 
     await this.trainerRepository.update(updated);

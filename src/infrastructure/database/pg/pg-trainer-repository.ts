@@ -1,5 +1,5 @@
 // src/infrastructure/database/pg/pg-trainer-repository.ts
-import { Trainer } from '@domain/entities/trainer';
+import { Trainer, TrainerRole } from '@domain/entities/trainer';
 import { AppError } from '@domain/errors/app-error';
 import { NotFoundError } from '@domain/errors/not-found-error';
 import { TrainerRepository } from '@domain/repositories/trainer-repository';
@@ -10,7 +10,11 @@ interface TrainerRow {
   name: string;
   email: string;
   city: string;
+  role: TrainerRole;
+  password_hash: string | null;
 }
+
+const COLUMNS = 'id, name, email, city, role, password_hash';
 
 function toDomain(row: TrainerRow): Trainer {
   return new Trainer({
@@ -18,6 +22,8 @@ function toDomain(row: TrainerRow): Trainer {
     name: row.name,
     email: row.email,
     city: row.city,
+    role: row.role,
+    passwordHash: row.password_hash,
   });
 }
 
@@ -35,7 +41,7 @@ function rethrowKnownPgErrors(error: unknown): never {
 export class PgTrainerRepository implements TrainerRepository {
   async create(trainer: Trainer): Promise<void> {
     const query =
-      'INSERT INTO trainers (id, name, email, city) VALUES ($1, $2, $3, $4)';
+      'INSERT INTO trainers (id, name, email, city, role, password_hash) VALUES ($1, $2, $3, $4, $5, $6)';
 
     try {
       await postgresPool.query(query, [
@@ -43,6 +49,8 @@ export class PgTrainerRepository implements TrainerRepository {
         trainer.name,
         trainer.email,
         trainer.city,
+        trainer.role,
+        trainer.passwordHash,
       ]);
     } catch (error) {
       rethrowKnownPgErrors(error);
@@ -51,15 +59,23 @@ export class PgTrainerRepository implements TrainerRepository {
 
   async findAll(): Promise<Trainer[]> {
     const result = await postgresPool.query<TrainerRow>(
-      'SELECT id, name, email, city FROM trainers ORDER BY created_at ASC, id ASC',
+      `SELECT ${COLUMNS} FROM trainers ORDER BY created_at ASC, id ASC`,
     );
     return result.rows.map(toDomain);
   }
 
   async findById(id: string): Promise<Trainer | null> {
     const result = await postgresPool.query<TrainerRow>(
-      'SELECT id, name, email, city FROM trainers WHERE id = $1',
+      `SELECT ${COLUMNS} FROM trainers WHERE id = $1`,
       [id],
+    );
+    return result.rows[0] ? toDomain(result.rows[0]) : null;
+  }
+
+  async findByEmail(email: string): Promise<Trainer | null> {
+    const result = await postgresPool.query<TrainerRow>(
+      `SELECT ${COLUMNS} FROM trainers WHERE email = $1`,
+      [email.trim().toLowerCase()],
     );
     return result.rows[0] ? toDomain(result.rows[0]) : null;
   }
@@ -67,8 +83,15 @@ export class PgTrainerRepository implements TrainerRepository {
   async update(trainer: Trainer): Promise<void> {
     try {
       await postgresPool.query(
-        'UPDATE trainers SET name = $2, email = $3, city = $4 WHERE id = $1',
-        [trainer.id, trainer.name, trainer.email, trainer.city],
+        'UPDATE trainers SET name = $2, email = $3, city = $4, role = $5, password_hash = $6 WHERE id = $1',
+        [
+          trainer.id,
+          trainer.name,
+          trainer.email,
+          trainer.city,
+          trainer.role,
+          trainer.passwordHash,
+        ],
       );
     } catch (error) {
       rethrowKnownPgErrors(error);

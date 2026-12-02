@@ -1,10 +1,35 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 // src/main/server.ts
-require("dotenv/config"); // precisa vir primeiro: carrega o .env antes de qualquer outro módulo
+// 1º import: valida o .env (e carrega o arquivo). Se estiver inválido, o
+// processo termina aqui, antes de abrir conexão com banco ou porta.
+const env_1 = require("../infrastructure/config/env.js");
 const app_1 = require("./app");
-const PORT = Number(process.env.PORT ?? 3333);
-app_1.app.listen(PORT, () => {
-    console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
-    console.log(`📚 Documentação em http://localhost:${PORT}/api/docs`);
+const ensure_gym_leader_1 = require("../application/use-cases/ensure-gym-leader.js");
+const providers_1 = require("./factories/providers");
+const repositories_1 = require("./factories/repositories");
+async function bootstrapGymLeader() {
+    if (!env_1.env.ADMIN_EMAIL || !env_1.env.ADMIN_PASSWORD)
+        return;
+    const useCase = new ensure_gym_leader_1.EnsureGymLeaderUseCase((0, repositories_1.makeRepositories)().trainerRepository, (0, providers_1.makeHashProvider)());
+    const result = await useCase.execute({
+        name: env_1.env.ADMIN_NAME,
+        email: env_1.env.ADMIN_EMAIL,
+        city: env_1.env.ADMIN_CITY,
+        password: env_1.env.ADMIN_PASSWORD,
+    });
+    if (result === 'created') {
+        console.log(`🏅 Líder de ginásio inicial criado: ${env_1.env.ADMIN_EMAIL}`);
+    }
+}
+async function start() {
+    await bootstrapGymLeader();
+    app_1.app.listen(env_1.env.PORT, () => {
+        console.log(`🚀 Servidor rodando em http://localhost:${env_1.env.PORT}`);
+        console.log(`📚 Documentação em http://localhost:${env_1.env.PORT}/api/docs`);
+    });
+}
+start().catch((error) => {
+    console.error('💥 Falha ao iniciar o servidor:', error);
+    process.exit(1);
 });

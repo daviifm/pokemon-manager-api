@@ -9,14 +9,25 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Perfis de acesso (RBAC). TRAINER = treinador comum; GYM_LEADER = administrador.
+enum TrainerRole {
+  TRAINER
+  GYM_LEADER
+}
+
 // Treinador: quem captura e carrega os Pokémons (time de no máximo 6).
 model Trainer {
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String    @db.VarChar(150)
-  email     String    @unique @db.VarChar(255) // @unique => erro P2002 em e-mail duplicado
-  city      String    @db.VarChar(100)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  pokemons  Pokemon[]
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String         @db.VarChar(150)
+  email         String         @unique @db.VarChar(255) // @unique => erro P2002 em e-mail duplicado
+  city          String         @db.VarChar(100)
+  // Só o HASH bcrypt (60 caracteres). Opcional porque treinadores criados antes da
+  // Entrega 3 não têm senha; eles simplesmente não conseguem fazer login.
+  passwordHash  String?        @map("password_hash") @db.VarChar(255)
+  role          TrainerRole    @default(TRAINER)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  pokemons      Pokemon[]
+  refreshTokens RefreshToken[]
 
   @@map("trainers")
 }
@@ -51,4 +62,31 @@ model Pokemon {
   @@index([trainerId])
   @@index([name])
   @@map("pokemons")
+}
+
+// Refresh tokens emitidos no login (um por sessão). O "user" aqui é o Treinador.
+// Guardamos só o HASH SHA-256 do token: se o banco vazar, os tokens não servem.
+// onDelete: Cascade => apagar o treinador apaga as sessões dele.
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique @db.VarChar(64)
+  userId    String   @map("user_id") @db.Uuid
+  expiresIn DateTime @map("expires_in") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      Trainer  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// Blacklist de access tokens (JWT) encerrados no logout. Cada entrada vale até o
+// token expirar sozinho; depois disso é expurgada.
+model InvalidatedToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique @db.VarChar(64) // hash SHA-256 do JWT
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("invalidated_tokens")
 }

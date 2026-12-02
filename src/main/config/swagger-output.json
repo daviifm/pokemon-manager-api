@@ -1,16 +1,29 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "2.1.0",
+    "version": "3.0.0",
     "title": "PokéManager API",
-    "description": "API RESTful para gerenciamento de um catálogo de Pokémons voltado ao competitivo/Nuzlocke (tipos, status base e sprites), construída com Clean Architecture, PostgreSQL (Prisma), validação com Zod e integração com a PokéAPI."
+    "description": "API RESTful para gerenciamento de um catálogo de Pokémons voltado ao competitivo/Nuzlocke (tipos, status base e sprites), construída com Clean Architecture, PostgreSQL (Prisma), validação com Zod, integração com a PokéAPI e autenticação JWT com controle de acesso por perfil (RBAC). Para usar as rotas protegidas: faça login em /auth/login, copie o accessToken e cole no botão Authorize."
   },
   "servers": [
     {
-      "url": "http://localhost:3333/api/v1"
+      "url": "/",
+      "description": "Mesmo servidor da documentação"
     }
   ],
   "tags": [
+    {
+      "name": "Auth",
+      "description": "Cadastro, login (JWT), perfil, renovação de sessão e logout"
+    },
+    {
+      "name": "Me",
+      "description": "Time do treinador logado (o id vem do token)"
+    },
+    {
+      "name": "Pokedex",
+      "description": "Consulta direta à PokéAPI oficial (sem salvar no banco)"
+    },
     {
       "name": "Pokemons",
       "description": "Catálogo de Pokémons (dados enriquecidos pela PokéAPI)"
@@ -21,6 +34,536 @@
     }
   ],
   "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Cadastro de treinador com senha criptografada",
+        "description": "A senha é guardada só como hash bcrypt. Todo cadastro nasce com perfil TRAINER: um campo role enviado é ignorado.",
+        "responses": {
+          "201": {
+            "description": "Cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (ex: senha com menos de 8 caracteres)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail já cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTrainer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login: emite o access token (JWT Bearer) e o refresh token",
+        "description": "Copie o accessToken e cole no botão Authorize (cadeado) para usar as rotas protegidas. O access token vale 15 minutos; use /auth/refresh-token para renovar.",
+        "responses": {
+          "200": {
+            "description": "Autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 5 tentativas em 5 minutos (proteção contra força bruta)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Perfil do treinador logado",
+        "description": "Usa o id do token JWT. A resposta nunca traz a senha nem o hash.",
+        "responses": {
+          "200": {
+            "description": "Perfil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token, token inválido/expirado ou sessão encerrada (logout)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas requisições",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/refresh-token": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Renova a sessão (rotação de tokens)",
+        "description": "Troca o refresh token por um par novo (access token de 15 min + refresh token). O refresh token usado é queimado: não funciona uma segunda vez.",
+        "responses": {
+          "200": {
+            "description": "Novo par de tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token inválido, expirado ou já usado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 5 tentativas em 5 minutos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshToken"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Encerra a sessão (logout)",
+        "description": "O access token atual entra na blacklist até expirar e os refresh tokens do treinador são apagados. Depois disso, o mesmo token responde 401.",
+        "responses": {
+          "200": {
+            "description": "Sessão encerrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token, token inválido ou sessão já encerrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas requisições",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Meu time atual",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Meu time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTeamResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team/catch": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Captura um Pokémon para o meu time",
+        "description": "O id do treinador vem do token JWT, nunca do corpo. Consulta a PokéAPI, aplica a regra dos 6 e salva a captura.",
+        "responses": {
+          "201": {
+            "description": "Capturado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PokemonCapturedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Espécie não existe na PokéAPI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Meu time já tem 6 Pokémons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PokéAPI indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapturePokemon"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/team/{captureId}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Solta um Pokémon do time",
+        "description": "Só o dono pode soltar o próprio Pokémon (GYM_LEADER pode soltar qualquer um). O Pokémon volta a ser selvagem (trainerId = null).",
+        "parameters": [
+          {
+            "name": "captureId",
+            "in": "path",
+            "required": true,
+            "description": "UUID do Pokémon capturado",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Solto (sem corpo)"
+          },
+          "400": {
+            "description": "Id malformado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O Pokémon é de outro treinador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pokémon não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/pokedex/search": {
+      "get": {
+        "tags": [
+          "Pokedex"
+        ],
+        "summary": "Consulta uma espécie direto na PokéAPI",
+        "description": "Busca na PokéAPI oficial (nada é salvo no banco) e devolve o DTO formatado: tipos, status base com BST, imagem, experiência, altura e peso.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "Nome exato da espécie",
+            "example": "pikachu",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Espécie encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PokedexEntryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Espécie não existe na PokéAPI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PokéAPI indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pokemons/stats": {
       "get": {
         "tags": [
@@ -90,7 +633,7 @@
         "tags": [
           "Pokemons"
         ],
-        "summary": "Cadastra um Pokémon",
+        "summary": "Cadastra um Pokémon (só GYM_LEADER)",
         "description": "Informe só o nome da espécie e o nível. Tipos, status base, sprite, experiência, altura e peso são buscados na PokéAPI. Se trainerId for informado, vale a regra dos 6 Pokémons por time.",
         "responses": {
           "201": {
@@ -109,6 +652,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só GYM_LEADER gerencia o catálogo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
                 }
               }
             }
@@ -144,6 +707,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -290,7 +858,7 @@
         "tags": [
           "Pokemons"
         ],
-        "summary": "Substitui nível e treinador (PUT)",
+        "summary": "Substitui nível e treinador (PUT) (só GYM_LEADER)",
         "description": "Substitui os campos editáveis. trainerId ausente ou null deixa o Pokémon selvagem. Trocar de treinador respeita a regra dos 6.",
         "parameters": [
           {
@@ -324,6 +892,26 @@
               }
             }
           },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só GYM_LEADER gerencia o catálogo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Não encontrado",
             "content": {
@@ -345,6 +933,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -360,7 +953,7 @@
         "tags": [
           "Pokemons"
         ],
-        "summary": "Remove um Pokémon",
+        "summary": "Remove um Pokémon (só GYM_LEADER)",
         "description": "",
         "parameters": [
           {
@@ -377,6 +970,26 @@
           "204": {
             "description": "Removido (sem corpo)"
           },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só GYM_LEADER gerencia o catálogo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Não encontrado",
             "content": {
@@ -387,7 +1000,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/pokemons/{id}/level": {
@@ -395,7 +1013,7 @@
         "tags": [
           "Pokemons"
         ],
-        "summary": "Atualiza só o nível",
+        "summary": "Atualiza só o nível (só GYM_LEADER)",
         "description": "",
         "parameters": [
           {
@@ -429,6 +1047,26 @@
               }
             }
           },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só GYM_LEADER gerencia o catálogo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Não encontrado",
             "content": {
@@ -440,6 +1078,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -457,8 +1100,8 @@
         "tags": [
           "Trainers"
         ],
-        "summary": "Cadastra um treinador",
-        "description": "",
+        "summary": "Cadastra um treinador (equivale ao /auth/register)",
+        "description": "Rota da Entrega 2, mantida. Desde a Entrega 3 exige senha e todo cadastro nasce com perfil TRAINER (um campo role enviado é ignorado).",
         "responses": {
           "201": {
             "description": "Criado",
@@ -496,7 +1139,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateTrainer"
+                "$ref": "#/components/schemas/RegisterTrainer"
               }
             }
           }
@@ -507,7 +1150,7 @@
           "Trainers"
         ],
         "summary": "Lista treinadores",
-        "description": "",
+        "description": "Pública. O e-mail de cada treinador só aparece para ele mesmo ou para um GYM_LEADER (token opcional).",
         "responses": {
           "200": {
             "description": "Lista de treinadores",
@@ -519,7 +1162,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ]
       }
     },
     "/api/v1/trainers/{id}": {
@@ -571,13 +1220,19 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ]
       },
       "patch": {
         "tags": [
           "Trainers"
         ],
-        "summary": "Atualiza parcialmente um treinador",
+        "summary": "Atualiza parcialmente um treinador (ele mesmo ou GYM_LEADER)",
         "description": "",
         "parameters": [
           {
@@ -611,6 +1266,26 @@
               }
             }
           },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tentando alterar outro treinador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Não encontrado",
             "content": {
@@ -632,6 +1307,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -647,7 +1327,7 @@
         "tags": [
           "Trainers"
         ],
-        "summary": "Remove um treinador",
+        "summary": "Remove um treinador (ele mesmo ou GYM_LEADER)",
         "description": "Os Pokémons do treinador NÃO são apagados: ficam selvagens (trainerId = null).",
         "parameters": [
           {
@@ -664,6 +1344,26 @@
           "204": {
             "description": "Removido (sem corpo)"
           },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tentando remover outro treinador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Não encontrado",
             "content": {
@@ -674,11 +1374,276 @@
               }
             }
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/trainers/{id}/role": {
+      "patch": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Altera o perfil de acesso de um treinador (só GYM_LEADER)",
+        "description": "Protegida por RBAC. O treinador promovido recebe o novo perfil no próximo login ou refresh do token.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "UUID do treinador alvo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perfil alterado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Perfil inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão, ou tentativa de alterar o próprio perfil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Treinador não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRole"
+              }
+            }
+          }
         }
+      }
+    },
+    "/api/v1/trainers/{trainerId}/captures": {
+      "post": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Captura um Pokémon para o treinador (ele mesmo ou GYM_LEADER)",
+        "description": "Recebe o nome do Pokémon (e, opcionalmente, o nível; padrão 5). Consulta a PokéAPI (imagem, status base e tipos), valida a regra dos 6 Pokémons no time e salva a captura associada ao treinador. Para o próprio treinador, prefira POST /me/team/catch.",
+        "parameters": [
+          {
+            "name": "trainerId",
+            "in": "path",
+            "required": true,
+            "description": "UUID do treinador",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Capturado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PokemonCapturedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem token ou token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capturando para outro treinador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Treinador não existe, ou espécie não existe na PokéAPI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Time já tem 6 Pokémons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PokéAPI indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapturePokemon"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trainers/{trainerId}/team": {
+      "get": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Lista o time atual do treinador",
+        "description": "",
+        "parameters": [
+          {
+            "name": "trainerId",
+            "in": "path",
+            "required": true,
+            "description": "UUID do treinador",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time do treinador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerTeamResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id malformado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Treinador não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ]
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Cole apenas o accessToken recebido no login (sem a palavra Bearer)."
+      }
+    },
     "schemas": {
       "Pokemon": {
         "type": "object",
@@ -1226,6 +2191,327 @@
           }
         }
       },
+      "PokedexEntryResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "pokedexNumber": {
+                "type": "number",
+                "example": 1
+              },
+              "name": {
+                "type": "string",
+                "example": "bulbasaur"
+              },
+              "types": {
+                "type": "array",
+                "example": [
+                  "grass",
+                  "poison"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "baseStats": {
+                "type": "object",
+                "properties": {
+                  "hp": {
+                    "type": "number",
+                    "example": 45
+                  },
+                  "attack": {
+                    "type": "number",
+                    "example": 49
+                  },
+                  "defense": {
+                    "type": "number",
+                    "example": 49
+                  },
+                  "specialAttack": {
+                    "type": "number",
+                    "example": 65
+                  },
+                  "specialDefense": {
+                    "type": "number",
+                    "example": 65
+                  },
+                  "speed": {
+                    "type": "number",
+                    "example": 45
+                  },
+                  "total": {
+                    "type": "number",
+                    "example": 318
+                  }
+                }
+              },
+              "spriteUrl": {
+                "type": "string",
+                "example": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+              },
+              "baseExperience": {
+                "type": "number",
+                "example": 64
+              },
+              "height": {
+                "type": "number",
+                "example": 7
+              },
+              "weight": {
+                "type": "number",
+                "example": 69
+              }
+            }
+          }
+        }
+      },
+      "CapturePokemon": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "bulbasaur"
+          },
+          "level": {
+            "type": "number",
+            "example": 5
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PokemonCapturedResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Pokémon capturado com sucesso!"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+              },
+              "pokedexNumber": {
+                "type": "number",
+                "example": 1
+              },
+              "name": {
+                "type": "string",
+                "example": "bulbasaur"
+              },
+              "types": {
+                "type": "array",
+                "example": [
+                  "grass",
+                  "poison"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "level": {
+                "type": "number",
+                "example": 5
+              },
+              "baseStats": {
+                "type": "object",
+                "properties": {
+                  "hp": {
+                    "type": "number",
+                    "example": 45
+                  },
+                  "attack": {
+                    "type": "number",
+                    "example": 49
+                  },
+                  "defense": {
+                    "type": "number",
+                    "example": 49
+                  },
+                  "specialAttack": {
+                    "type": "number",
+                    "example": 65
+                  },
+                  "specialDefense": {
+                    "type": "number",
+                    "example": 65
+                  },
+                  "speed": {
+                    "type": "number",
+                    "example": 45
+                  },
+                  "total": {
+                    "type": "number",
+                    "example": 318
+                  }
+                }
+              },
+              "trainerId": {
+                "type": "string",
+                "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+              },
+              "spriteUrl": {
+                "type": "string",
+                "example": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+              },
+              "baseExperience": {
+                "type": "number",
+                "example": 64
+              },
+              "height": {
+                "type": "number",
+                "example": 7
+              },
+              "weight": {
+                "type": "number",
+                "example": 69
+              }
+            }
+          }
+        }
+      },
+      "TrainerTeamResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "trainer": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Ash Ketchum"
+                  },
+                  "city": {
+                    "type": "string",
+                    "example": "Pallet Town"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "TRAINER"
+                  },
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  }
+                }
+              },
+              "team": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                    },
+                    "pokedexNumber": {
+                      "type": "number",
+                      "example": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "example": "bulbasaur"
+                    },
+                    "types": {
+                      "type": "array",
+                      "example": [
+                        "grass",
+                        "poison"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "level": {
+                      "type": "number",
+                      "example": 5
+                    },
+                    "baseStats": {
+                      "type": "object",
+                      "properties": {
+                        "hp": {
+                          "type": "number",
+                          "example": 45
+                        },
+                        "attack": {
+                          "type": "number",
+                          "example": 49
+                        },
+                        "defense": {
+                          "type": "number",
+                          "example": 49
+                        },
+                        "specialAttack": {
+                          "type": "number",
+                          "example": 65
+                        },
+                        "specialDefense": {
+                          "type": "number",
+                          "example": 65
+                        },
+                        "speed": {
+                          "type": "number",
+                          "example": 45
+                        },
+                        "total": {
+                          "type": "number",
+                          "example": 318
+                        }
+                      }
+                    },
+                    "trainerId": {
+                      "type": "string",
+                      "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    },
+                    "spriteUrl": {
+                      "type": "string",
+                      "example": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+                    },
+                    "baseExperience": {
+                      "type": "number",
+                      "example": 64
+                    },
+                    "height": {
+                      "type": "number",
+                      "example": 7
+                    },
+                    "weight": {
+                      "type": "number",
+                      "example": 69
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "number",
+                "example": 1
+              },
+              "maxSize": {
+                "type": "number",
+                "example": 6
+              }
+            }
+          }
+        }
+      },
       "Trainer": {
         "type": "object",
         "properties": {
@@ -1237,17 +2523,21 @@
             "type": "string",
             "example": "Ash Ketchum"
           },
-          "email": {
-            "type": "string",
-            "example": "ash@pallet.com"
-          },
           "city": {
             "type": "string",
             "example": "Pallet Town"
+          },
+          "role": {
+            "type": "string",
+            "example": "TRAINER"
+          },
+          "email": {
+            "type": "string",
+            "example": "ash@pallet.com"
           }
         }
       },
-      "CreateTrainer": {
+      "RegisterTrainer": {
         "type": "object",
         "properties": {
           "name": {
@@ -1261,13 +2551,288 @@
           "city": {
             "type": "string",
             "example": "Pallet Town"
+          },
+          "password": {
+            "type": "string",
+            "example": "pikachu123"
           }
         },
         "required": [
           "name",
           "email",
-          "city"
+          "city",
+          "password"
         ]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ash@pallet.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "pikachu123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Login realizado com sucesso!"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "trainer": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Ash Ketchum"
+                  },
+                  "city": {
+                    "type": "string",
+                    "example": "Pallet Town"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "TRAINER"
+                  },
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  }
+                }
+              },
+              "accessToken": {
+                "type": "string",
+                "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              },
+              "refreshToken": {
+                "type": "string",
+                "example": "9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4"
+              },
+              "tokenType": {
+                "type": "string",
+                "example": "Bearer"
+              },
+              "expiresIn": {
+                "type": "string",
+                "example": "15m"
+              }
+            }
+          }
+        }
+      },
+      "RefreshToken": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+              },
+              "name": {
+                "type": "string",
+                "example": "Ash Ketchum"
+              },
+              "city": {
+                "type": "string",
+                "example": "Pallet Town"
+              },
+              "role": {
+                "type": "string",
+                "example": "TRAINER"
+              },
+              "email": {
+                "type": "string",
+                "example": "ash@pallet.com"
+              }
+            }
+          }
+        }
+      },
+      "LogoutResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Sessão encerrada com sucesso."
+          }
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Token renovado com sucesso!"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "accessToken": {
+                "type": "string",
+                "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              },
+              "refreshToken": {
+                "type": "string",
+                "example": "9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4"
+              },
+              "tokenType": {
+                "type": "string",
+                "example": "Bearer"
+              },
+              "expiresIn": {
+                "type": "string",
+                "example": "15m"
+              }
+            }
+          }
+        }
+      },
+      "ChangeRole": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "example": "GYM_LEADER"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "MyTeamResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                },
+                "pokedexNumber": {
+                  "type": "number",
+                  "example": 1
+                },
+                "name": {
+                  "type": "string",
+                  "example": "bulbasaur"
+                },
+                "types": {
+                  "type": "array",
+                  "example": [
+                    "grass",
+                    "poison"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "level": {
+                  "type": "number",
+                  "example": 5
+                },
+                "baseStats": {
+                  "type": "object",
+                  "properties": {
+                    "hp": {
+                      "type": "number",
+                      "example": 45
+                    },
+                    "attack": {
+                      "type": "number",
+                      "example": 49
+                    },
+                    "defense": {
+                      "type": "number",
+                      "example": 49
+                    },
+                    "specialAttack": {
+                      "type": "number",
+                      "example": 65
+                    },
+                    "specialDefense": {
+                      "type": "number",
+                      "example": 65
+                    },
+                    "speed": {
+                      "type": "number",
+                      "example": 45
+                    },
+                    "total": {
+                      "type": "number",
+                      "example": 318
+                    }
+                  }
+                },
+                "trainerId": {
+                  "type": "string",
+                  "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                },
+                "spriteUrl": {
+                  "type": "string",
+                  "example": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+                },
+                "baseExperience": {
+                  "type": "number",
+                  "example": 64
+                },
+                "height": {
+                  "type": "number",
+                  "example": 7
+                },
+                "weight": {
+                  "type": "number",
+                  "example": 69
+                }
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "number",
+                "example": 1
+              },
+              "maxSize": {
+                "type": "number",
+                "example": 6
+              }
+            }
+          }
+        }
       },
       "UpdateTrainer": {
         "type": "object",
@@ -1296,13 +2861,17 @@
                 "type": "string",
                 "example": "Ash Ketchum"
               },
-              "email": {
-                "type": "string",
-                "example": "ash@pallet.com"
-              },
               "city": {
                 "type": "string",
                 "example": "Pallet Town"
+              },
+              "role": {
+                "type": "string",
+                "example": "TRAINER"
+              },
+              "email": {
+                "type": "string",
+                "example": "ash@pallet.com"
               }
             }
           }
@@ -1324,13 +2893,17 @@
                   "type": "string",
                   "example": "Ash Ketchum"
                 },
-                "email": {
-                  "type": "string",
-                  "example": "ash@pallet.com"
-                },
                 "city": {
                   "type": "string",
                   "example": "Pallet Town"
+                },
+                "role": {
+                  "type": "string",
+                  "example": "TRAINER"
+                },
+                "email": {
+                  "type": "string",
+                  "example": "ash@pallet.com"
                 }
               }
             }
@@ -1351,6 +2924,57 @@
           "message": {
             "type": "string",
             "example": "Pokémon não encontrado no banco de dados"
+          }
+        }
+      },
+      "UnauthorizedResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "error"
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 401
+          },
+          "message": {
+            "type": "string",
+            "example": "Token JWT não fornecido"
+          }
+        }
+      },
+      "ForbiddenResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "error"
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 403
+          },
+          "message": {
+            "type": "string",
+            "example": "Acesso não autorizado para este recurso"
+          }
+        }
+      },
+      "TooManyRequestsResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "error"
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 429
+          },
+          "message": {
+            "type": "string",
+            "example": "Muitas tentativas de autenticação. Tente novamente em 5 minutos."
           }
         }
       },
