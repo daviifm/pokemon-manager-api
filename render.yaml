@@ -6,7 +6,7 @@ services:
     name: pokemanager-api
     runtime: node
     plan: free
-    branch: main
+    branch: master
     # --include=dev: o build precisa do TypeScript, do tsx e do Prisma CLI
     # (com NODE_ENV=production o npm pularia as devDependencies).
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build
